@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>모션 위키 디자인 추천서</title>
+<meta name="claude:search" content="모션그래픽 프롬프트 위키 웹앱의 디자인 추천서. Pinterest, Midjourney, Cosmos, Dribbble, LottieFiles, PromptHero 여섯 사이트의 색, 글꼴, 글자 크기, 격자 배치를 측정해 비교하고, 그 결과로 색상 팔레트, 글자 크기 체계, 홈 화면 구성 시안, 추가 기능 목록을 제안한다. 어두운 바탕에 라임 강조색을 쓴 홈 화면 와이어프레임이 들어 있다.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* VOICE work: a design brief for a student team, measured and decisive
+   IDEA a screening room's spec sheet: the proposed home screen projected large, with the numbers beside it
+   PICTURE a live mock of the recommended home screen in the recommended colours, with lettered callouts
+   COLOUR one dark world (the recommendation itself): ink-black ground, graphite panels, lime as the single accent
+   TYPE Pretendard for everything, JetBrains Mono for prompts and values
+   LAYOUT laptop: title and verdict on top, mock 60% left + callouts right; phone: title, mock, callouts stacked */
+:root{color-scheme:dark;--bg:#0e0f12;--s1:#17181d;--s2:#202128;--line:#2b2c35;--ink:#f0f0f3;--mut:#a1a3ae;--faint:#6e7080;--acc:#c8f03c;--acc-ink:#121406;--err:#ff6b5e}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 'Pretendard Variable',Pretendard,-apple-system,'Segoe UI',sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased;word-break:keep-all;overflow-wrap:anywhere}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+.band{padding-block:clamp(32px,4.5vw,64px);border-top:1px solid var(--line)}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.2;letter-spacing:-.02em;margin:0;text-wrap:balance;font-weight:700}
+h2{font-size:clamp(22px,2.4vw,28px);line-height:1.3;letter-spacing:-.015em;margin:0 0 8px;text-wrap:balance}
+h3{font-size:17px;margin:0 0 6px;line-height:1.4}
+p{margin:0 0 12px;max-width:68ch}
+.lead{color:var(--mut);font-size:17px;max-width:72ch}
+.mut{color:var(--mut)}.small{font-size:14px}
+code,.mono{font-family:'JetBrains Mono',ui-monospace,Consolas,monospace;font-size:13.5px}
+.toc{display:flex;gap:6px;overflow-x:auto;padding:12px 0;scrollbar-width:none}
+.toc a{flex:none;padding:7px 13px;border-radius:999px;background:var(--s1);border:1px solid var(--line);color:var(--mut);text-decoration:none;font-size:14px}
+.toc a:hover{color:var(--ink)}
+@media(min-width:900px){.tocbar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}}
+.top{padding-block:40px 28px}
+.verdict{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:22px}
+.verdict div{background:var(--s1);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.verdict b{display:block;font-size:14px;color:var(--mut);font-weight:500;margin-bottom:4px}
+.verdict span{font-size:16px;font-weight:600;line-height:1.4}
+/* 홈 화면 시안 */
+.hero{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:28px;margin-top:28px;align-items:start}
+.mock{position:relative;background:var(--bg);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 0 0 6px var(--s1)}
+.mbar{display:flex;align-items:center;gap:12px;height:54px;padding:0 16px;border-bottom:1px solid var(--line);background:var(--bg)}
+.logo{font-weight:800;font-size:15px;letter-spacing:-.02em;white-space:nowrap}
+.logo i{color:var(--acc);font-style:normal}
+.msearch{flex:1;display:flex;align-items:center;height:38px;border-radius:999px;background:var(--s1);border:1px solid var(--line);padding:0 4px 0 14px;font-size:13px;color:var(--faint);gap:8px}
+.msearch span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msearch em{font-style:normal;background:var(--acc);color:var(--acc-ink);font-weight:700;border-radius:999px;padding:6px 11px;font-size:12px;white-space:nowrap}
+.micons{display:flex;gap:6px}.micons i{width:30px;height:30px;border-radius:50%;background:var(--s1);border:1px solid var(--line);display:grid;place-items:center;font-style:normal;font-size:13px;color:var(--mut)}
+.mbody{padding:14px 16px 16px}
+.mintro{font-size:13px;color:var(--mut);margin-bottom:10px}
+.mintro b{color:var(--ink);font-size:20px;display:block;letter-spacing:-.02em;margin-bottom:2px}
+.ask{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.ask span{font-size:11.5px;padding:4px 10px;border-radius:999px;border:1px dashed #3a3b45;color:var(--mut)}
+.chips{display:flex;gap:6px;overflow:hidden;margin-bottom:12px;align-items:center}
+.chips span{flex:none;font-size:12px;padding:5px 11px;border-radius:999px;background:var(--s1);border:1px solid var(--line);color:var(--mut)}
+.chips span.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.pick{display:grid;grid-template-columns:1.2fr 1fr;gap:8px;margin-bottom:12px;background:var(--s1);border:1px solid var(--line);border-radius:10px;padding:8px}
+.pick .th{aspect-ratio:21/9}
+.pick .shape{width:16%!important;top:18%!important}
+.pick .lbl{grid-column:1/-1;font-size:12px;font-weight:700;display:flex;justify-content:space-between}
+.pick .lbl em{font-style:normal;color:var(--acc)}
+.sortrow{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px;font-size:12px;color:var(--mut)}
+.seg{display:flex;background:var(--s1);border:1px solid var(--line);border-radius:999px;padding:2px}
+.seg span{padding:3px 10px;border-radius:999px}.seg span.on{background:var(--s2);color:var(--ink)}
+.tog{display:flex;align-items:center;gap:6px}.tog i{width:24px;height:14px;border-radius:999px;background:var(--acc);position:relative}.tog i::after{content:"";position:absolute;right:2px;top:2px;width:10px;height:10px;border-radius:50%;background:var(--acc-ink)}
+.mgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.card{display:flex;flex-direction:column;gap:4px}
+.th{position:relative;aspect-ratio:16/9;border-radius:8px;overflow:hidden;background:#000}
+.th b{position:absolute;inset:0}
+.th .tag{position:absolute;left:5px;bottom:5px;font-size:9.5px;padding:1px 6px;border-radius:999px;background:rgba(0,0,0,.65);color:#fff}
+.th .fav{position:absolute;right:5px;top:5px;width:16px;height:16px;border-radius:50%;background:rgba(0,0,0,.55);font-size:9px;display:grid;place-items:center;color:#fff}
+.ct{font-size:11.5px;font-weight:600;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cm{font-size:10px;color:var(--faint)}
+.shape{position:absolute;border-radius:50%}
+@keyframes drift{0%{transform:translateX(-30%)}100%{transform:translateX(130%)}}
+@keyframes pulse{0%,100%{transform:scale(.7)}50%{transform:scale(1.15)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.a1 .shape{width:22%;aspect-ratio:1;top:36%;left:0;background:var(--acc);animation:drift 3.2s ease-in-out infinite alternate}
+.a2 .shape{width:30%;aspect-ratio:1;top:20%;left:35%;background:#fff;animation:pulse 2.4s ease-in-out infinite}
+.a3 .shape{width:34%;aspect-ratio:1;top:16%;left:33%;border-radius:22%;border:3px solid #7aa7ff;animation:spin 6s linear infinite}
+@media(prefers-reduced-motion:reduce){.shape{animation:none!important}}
+.pin{flex:none;display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--acc);color:var(--acc-ink);font:700 11px/1 Pretendard,sans-serif;font-style:normal;vertical-align:middle;margin-right:6px}
+.notes{display:flex;flex-direction:column;gap:10px;margin:0;padding:0;list-style:none}
+.notes li{display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px;background:var(--s1);border:1px solid var(--line);border-radius:10px;padding:11px 13px}
+.notes .k{width:22px;height:22px;border-radius:50%;background:var(--acc);color:var(--acc-ink);font-weight:700;font-size:12px;display:grid;place-items:center;margin-top:1px}
+.notes b{display:block;font-size:15px}
+.notes span{font-size:14px;color:var(--mut);line-height:1.5}
+/* 표 */
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:600;background:var(--s1);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td.n{white-space:nowrap}
+.sw{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px;border:1px solid rgba(255,255,255,.15)}
+/* 데이터 막대 */
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:20px}
+.fact{background:var(--s1);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.big{font-size:clamp(30px,3.6vw,40px);font-weight:700;letter-spacing:-.02em;line-height:1.1}
+.bar{display:flex;height:12px;border-radius:999px;overflow:hidden;margin:12px 0 8px;background:var(--s2)}
+.bar i{display:block;height:100%}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut)}
+/* 팔레트 */
+.pal{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:18px}
+.chip{border-radius:12px;border:1px solid var(--line);overflow:hidden;background:var(--s1)}
+.chip div{height:64px}
+.chip p{margin:0;padding:9px 11px;font-size:13.5px;line-height:1.45}
+.chip p b{display:block;font-size:14px}
+.chip button{all:unset;cursor:pointer;font-family:'JetBrains Mono',monospace;font-size:12.5px;color:var(--mut)}
+.chip button:hover,.chip button:focus-visible{color:var(--acc);outline:none}
+.alts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:20px}
+.alt{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--s1)}
+.alt .demo{height:70px;border-radius:8px;display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:10px;font-size:13px;font-weight:700}
+.alt .demo i{font-style:normal;padding:6px 12px;border-radius:999px}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--acc);color:var(--acc-ink);margin-left:6px;vertical-align:2px}
+/* 글자 크기 */
+.spec td:first-child{white-space:nowrap}
+.sample{display:block;line-height:1.25;color:var(--ink)}
+/* 기능 */
+.feat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
+.f{background:var(--s1);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.f q{display:block;quotes:none;color:var(--acc);font-size:14.5px;margin-bottom:6px}
+.f q::before{content:"이용자: “"}.f q::after{content:"”"}
+.f p{font-size:14.5px;color:var(--mut);margin:6px 0 0}
+.f .meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.f .meta span{font-size:12px;padding:2px 9px;border-radius:999px;border:1px solid var(--line);color:var(--mut)}
+.tier{display:flex;align-items:baseline;gap:10px;margin-top:30px}
+.tier h3{font-size:19px;margin:0}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:16px}
+.nums div{background:var(--s1);border:1px solid var(--line);border-radius:12px;padding:13px 15px}
+.nums b{font-family:'JetBrains Mono',monospace;font-size:15px;color:var(--acc);display:block;margin-top:2px}
+.nums span{font-size:14px;color:var(--mut)}
+.foot{color:var(--faint);font-size:13.5px;padding-block:28px 48px;border-top:1px solid var(--line)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,16px);opacity:0;background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:999px;font-weight:600;font-size:14px;transition:.2s;pointer-events:none}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}.verdict{grid-template-columns:repeat(2,minmax(0,1fr))}.alts{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.facts,.feat{grid-template-columns:minmax(0,1fr)}.verdict{grid-template-columns:minmax(0,1fr)}.mgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.mgrid .card:nth-child(n+5){display:none}.micons{display:none}.pick{grid-template-columns:minmax(0,1fr)}table{font-size:13.5px}th,td{padding:8px 10px}}
+</style>
+</head>
+<body>
+<header class="wrap top">
+  <h1>모션 위키 디자인 추천: 어두운 상영관에 라임 하나, 검색이 주인공인 홈</h1>
+  <p class="lead" style="margin-top:12px">갤러리·프롬프트 사이트 6곳을 같은 화면 크기(1440×900)에서 실제로 측정했어요. 우리 데이터 244개의 특징까지 함께 보고, 색·글꼴·크기·홈 구성·추가 기능을 정했습니다.</p>
+  <div class="verdict">
+    <div><b>색</b><span>거의 검정 바탕 #0E0F12 + 라임 #C8F03C 한 가지</span></div>
+    <div><b>글꼴</b><span>Pretendard 하나로 7단계, 프롬프트만 JetBrains Mono</span></div>
+    <div><b>홈 구성</b><span>상단 검색 → 카테고리 칩 → 추천 비교 → 16:9 격자</span></div>
+    <div><b>먼저 넣을 기능</b><span>한국어 요약, 비율 필터, 보관함, 비슷한 모션, 프롬프트 바꿔 복사</span></div>
+  </div>
+</header>
+
+<nav class="tocbar"><div class="wrap toc">
+  <a href="#home">홈 화면 시안</a><a href="#research">사이트 조사</a><a href="#data">우리 데이터</a><a href="#color">색상</a><a href="#type">글꼴·크기</a><a href="#layout">간격·격자</a><a href="#features">추가 기능</a><a href="#next">다음 단계</a>
+</div></nav>
+
+<section class="wrap" id="home" style="padding-block:28px 56px">
+  <h2>추천 홈 화면</h2>
+  <p class="mut">실제 색과 비율로 그린 시안이에요. 번호는 오른쪽 설명과 짝입니다. 썸네일 속 도형은 영상 자리를 표시한 거예요.</p>
+  <div class="hero">
+    <div class="mock" aria-label="추천 홈 화면 시안">
+      <div class="mbar"><i class="pin">A</i><span class="logo">모션<i>위키</i></span>
+        <div class="msearch"><span>어떤 모션그래픽을 찾나요? 예: 로고가 쫀득하게 등장</span><em>✦ AI로 찾기</em></div>
+        <div class="micons"><i>♡</i><i>↺</i></div></div>
+      <div class="mbody">
+        <div class="mintro"><b><i class="pin">B</i>만들고 싶은 모션을 말해 보세요</b>244개 모션과 그걸 만든 프롬프트를 모았어요</div>
+        <div class="ask"><span>숫자가 올라가는 차트</span><span>앱 화면 전환 소개 영상</span><span>음악에 맞춰 튀는 글자</span></div>
+        <div class="chips"><i class="pin">C</i><span class="on">전체 244</span><span>제품 UI 111</span><span>키네틱 타이포 104</span><span>음악 51</span><span>도형 43</span><span>파티클 43</span><span>차트 34</span><span>도표 31</span></div>
+        <div class="pick"><div class="lbl"><span><i class="pin">D</i>프롬프트를 바꾸면 이렇게 달라져요</span> <em>원본 ↔ 수정본</em></div>
+          <div class="th a2"><b style="background:#14151a"></b><i class="shape"></i><span class="tag">원본</span></div>
+          <div class="th a1"><b style="background:#1d2410"></b><i class="shape"></i><span class="tag">수정본 · 라임</span></div></div>
+        <div class="sortrow"><i class="pin">E</i><div class="seg"><span class="on">최신</span><span>무작위</span></div><span>가로 · 세로 · 정사각</span><span class="tog">미리보기 재생 <i></i></span></div>
+        <div class="mintro" style="margin-bottom:8px"><i class="pin">F</i>모션 244개</div><div class="mgrid" id="mgrid"></div>
+      </div>
+    </div>
+    <ol class="notes">
+      <li><span class="k">A</span><div><b>상단 바 64px, 가운데 검색창</b><span>Cosmos·Midjourney처럼 검색창을 가장 넓게 둡니다. 높이 48px 알약 모양에 AI 버튼을 안에 넣고, 오른쪽에 보관함(♡)과 최근 본 항목을 둬요.</span></div></li>
+      <li><span class="k">B</span><div><b>짧은 소개 + 예시 질문</b><span>큰 배너 대신 한 줄 소개와 눌러 볼 수 있는 예시 질문 3개를 둡니다(LottieFiles의 추천 검색어). 갤러리 사이트들은 첫 화면을 콘텐츠에 양보해요.</span></div></li>
+      <li><span class="k">C</span><div><b>카테고리 칩 줄 (스크롤 시 고정)</b><span>측정한 6곳 중 5곳에 있는 공통 패턴이에요. 개수를 함께 보여 주면 고르기 쉬워요.</span></div></li>
+      <li><span class="k">D</span><div><b>원본 vs 수정본 추천 띠</b><span>Cosmos의 ‘Cosmos가 선택함’ 자리예요. 우리만의 차별점을 첫 화면에서 보여 주는 곳입니다.</span></div></li>
+      <li><span class="k">E</span><div><b>정렬 · 비율 · 미리보기 재생 스위치</b><span>Dribbble의 필터 줄과 Prompt Motion의 ‘미리보기 멈춤’을 합쳤어요.</span></div></li>
+      <li><span class="k">F</span><div><b>16:9 고른 격자, 4열</b><span>영상의 86%가 가로라서 높이가 들쭉날쭉한 배치보다 고른 격자가 깔끔해요. 세로·정사각 영상은 검은 여백에 맞춰 넣고 비율 표시를 붙입니다.</span></div></li>
+    </ol>
+  </div>
+</section>
+
+<section class="band" id="research"><div class="wrap">
+  <h2>6개 사이트 측정 결과</h2>
+  <p class="mut">2026년 12월 8일, 로그인하지 않은 상태로 1440×900 화면에서 브라우저가 계산한 실제 값을 읽었어요. 글꼴 크기는 가장 많이 쓰인 값입니다.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>사이트</th><th>바탕 / 글자</th><th>강조색</th><th>글꼴</th><th>큰 제목</th><th>자주 쓰는 글자</th><th>격자</th><th>모서리</th><th>검색창</th></tr></thead>
+    <tbody id="rtable"></tbody>
+  </table></div>
+  <h3 style="margin-top:28px">여기서 나온 공통점</h3>
+  <div class="feat" id="patterns"></div>
+</div></section>
+
+<section class="band" id="data"><div class="wrap">
+  <h2>우리 데이터가 정해 주는 것</h2>
+  <p class="mut">수집한 244개 항목을 세어 봤어요. 다른 사이트를 그대로 따라 하면 안 되는 이유가 여기 있습니다.</p>
+  <div class="facts">
+    <div class="fact"><div class="big">86%</div><div>가로 영상 (210개)</div>
+      <div class="bar"><i style="width:86%;background:var(--acc)"></i><i style="width:8%;background:#7aa7ff"></i><i style="width:6%;background:#fff"></i></div>
+      <div class="legend"><span><i class="sw" style="background:var(--acc)"></i>가로 210</span><span><i class="sw" style="background:#7aa7ff"></i>세로 19</span><span><i class="sw" style="background:#fff"></i>정사각 15</span></div>
+      <p class="small mut" style="margin-top:10px">→ Pinterest식 엇갈린 배치보다 Dribbble·LottieFiles식 16:9 고른 격자가 맞아요. 세로 영상 19개는 ‘세로’ 필터로 따로 찾을 수 있게 합니다.</p></div>
+    <div class="fact"><div class="big">238 / 239</div><div>영어로 된 프롬프트</div>
+      <div class="bar"><i style="width:99.6%;background:var(--acc)"></i></div>
+      <p class="small mut" style="margin-top:10px">→ 무슨 영상인지 한국어 한두 줄로 알려 주는 요약이 꼭 필요해요. 244개를 Haiku로 한 번에 요약해 저장하면 비용은 약 $0.03(40원)입니다.</p></div>
+    <div class="fact"><div class="big">151자</div><div>프롬프트 길이 가운데값 (최장 15,306자)</div>
+      <p class="small mut" style="margin-top:10px">→ 한 줄짜리부터 긴 설계서까지 섞여 있어요. 카드에 ‘짧음 · 보통 · 설계서’ 배지를 달고, 상세 창에서는 긴 프롬프트를 접어서 보여 줍니다.</p></div>
+    <div class="fact"><div class="big">75%</div><div>사용 도구가 적혀 있지 않음 (182개)</div>
+      <p class="small mut" style="margin-top:10px">→ 도구 필터는 효과가 작아요. 대신 프롬프트 본문에서 Remotion·Playwright·ffmpeg 같은 단어를 찾아 ‘설치 필요’ 배지를 달고, 나머지는 ‘Claude 채팅만으로 시도’로 안내하는 편이 이용자에게 더 쓸모 있어요.</p></div>
+  </div>
+</div></section>
+
+<section class="band" id="color"><div class="wrap">
+  <h2>색상: 영상이 주인공이 되는 어두운 바탕</h2>
+  <p class="mut">AI 생성 도구(Midjourney #0D0E12, PromptHero #000)는 어두운 바탕을, 큐레이션 사이트(Pinterest·Cosmos·Dribbble)는 흰 바탕을 써요. 우리는 영상을 보여 주는 곳이라 어두운 쪽을 추천합니다. 영상 테두리가 사라지고 색이 살아나거든요. 강조색은 모든 사이트가 그렇듯 딱 하나만 써요. 색 코드를 누르면 복사됩니다.</p>
+  <div class="pal" id="pal"></div>
+  <h3 style="margin-top:30px">강조색 후보 3가지</h3>
+  <div class="alts">
+    <div class="alt"><div class="demo" style="background:#0e0f12"><i style="background:#c8f03c;color:#121406">AI로 찾기</i><span style="color:#c8f03c">● 선택됨</span></div><b>라임 #C8F03C</b><span class="badge">추천</span><p class="small mut" style="margin-top:6px">어두운 바탕 위에서 가장 밝게 보이고, 썸네일에 거의 안 나오는 색이라 영상과 겹치지 않아요. 지금 시안에서 쓰는 색이기도 합니다.</p></div>
+    <div class="alt"><div class="demo" style="background:#0e0f12"><i style="background:#ff5a3c;color:#fff">AI로 찾기</i><span style="color:#ff5a3c">● 녹화 중</span></div><b>코랄 #FF5A3C</b><p class="small mut" style="margin-top:6px">녹화 불빛처럼 ‘영상’ 느낌이 강해요. 다만 Midjourney(#F2330D)·Pinterest(#E60023)와 비슷해 보일 수 있어요.</p></div>
+    <div class="alt"><div class="demo" style="background:#ffffff;border:1px solid #ddd"><i style="background:#2f5bff;color:#fff">AI로 찾기</i><span style="color:#2f5bff">● 선택됨</span></div><b>흰 바탕 + 코발트 #2F5BFF</b><p class="small mut" style="margin-top:6px">Cosmos·Dribbble 같은 잡지 느낌이에요. 밝은 썸네일이 많으면 테두리가 필요하고, 영상이 덜 돋보여요.</p></div>
+  </div>
+</div></section>
+
+<section class="band" id="type"><div class="wrap">
+  <h2>글꼴과 글자 크기</h2>
+  <p class="mut">측정한 사이트는 모두 장식 없는 고딕 하나만 씁니다(Pin Sans, DM Sans, Mona Sans, Inter). 한국어에서 같은 역할을 하는 게 <b style="color:var(--ink)">Pretendard</b>예요. 영문이 Inter와 같은 설계라 영어 제목과도 잘 어울립니다. 영어 프롬프트 본문만 고정폭 <b style="color:var(--ink)">JetBrains Mono</b>로 구분해요. 한글은 획이 많아서, 다른 사이트보다 제목은 작게, 작은 글씨는 1px 크게 잡았습니다.</p>
+  <div class="scroll"><table class="spec">
+    <thead><tr><th>역할</th><th>보기</th><th>크기 · 굵기</th><th>줄간격 · 자간</th><th>근거 (측정값)</th></tr></thead>
+    <tbody id="spec"></tbody>
+  </table></div>
+</div></section>
+
+<section class="band" id="layout"><div class="wrap">
+  <h2>간격 · 격자 · 모서리 수치</h2>
+  <p class="mut">측정값의 가운데쯤을 골랐어요. 이 숫자 그대로 CSS에 옮기면 됩니다.</p>
+  <div class="nums" id="nums"></div>
+</div></section>
+
+<section class="band" id="features"><div class="wrap">
+  <h2>이용자 입장에서 추천하는 기능</h2>
+  <p class="mut">처음 온 사람이 영상을 찾고, 고르고, Claude로 만들어 보기까지 걸리는 곳을 따라가며 골랐어요. 계정 없이 되는 것만 넣었습니다(보관함은 브라우저에 저장).</p>
+  <div class="tier"><h3>꼭 넣기</h3><span class="mut small">차별점과 바로 이어지는 것</span></div>
+  <div class="feat" id="f1"></div>
+  <div class="tier"><h3>있으면 좋아요</h3><span class="mut small">완성도를 올리는 것</span></div>
+  <div class="feat" id="f2"></div>
+</div></section>
+
+<section class="band" id="next"><div class="wrap">
+  <h2>다음 단계</h2>
+  <p>이 추천을 확정하면 현재 웹앱에 이 순서로 적용할게요.</p>
+  <ol class="small" style="color:var(--mut);padding-left:20px;max-width:70ch">
+    <li>색·글꼴·크기 값을 CSS 변수로 옮기기</li>
+    <li>상단 바와 칩 줄을 고정하고, 16:9 격자로 바꾸기</li>
+    <li>‘꼭 넣기’ 기능 5가지 만들기 (한국어 요약은 미리 한 번 생성해 저장)</li>
+    <li>원본 vs 수정본 예시 2~3개 만들어 추천 띠에 넣기</li>
+  </ol>
+</div></section>
+
+<footer class="wrap foot">측정 대상: pinterest.com/ideas, midjourney.com/explore, cosmos.so/explore, dribbble.com/shots/popular/animation, lottiefiles.com/free-animations/trending, prompthero.com. 각 사이트의 색·글꼴 이름은 비교를 위해 적었으며 상표는 각 회사의 것입니다.</footer>
+<div id="toast" role="status"></div>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sw=c=>`<i class="sw" style="background:${c}"></i>`;
+const sites=[
+ ['Pinterest','#FFFFFF / #211922','#E60023','Pin Sans','28px / 700, 자간 -0.5px','16px/500, 12px/400','엇갈린 격자 (핀 카드)','16px','48px, 전체 폭'],
+ ['Midjourney','#0D0E12 / #EBECEF','#F2330D','DM Sans','(큰 제목 없음)','14px/600, 본문 16px','엇갈린 4열, 296px, 간격 거의 0','2px (거의 각짐)','52px, 전체 폭 상단'],
+ ['Cosmos','#FFFFFF / #0A0A0A','(없음, 흑백)','자체 글꼴','20px / 400, 자간 -2%','14px/400·500','엇갈린 5열, 247px, 간격 32px','0px','56px 알약, 가운데'],
+ ['Dribbble','#FFFFFF / #0D0C22','#EA4C89','Mona Sans','16px / 700','12px/400, 14px/500','고른 4열, 309×232 (4:3), 간격 35px','12px','상단 알약 + 필터 줄'],
+ ['LottieFiles','#FFFFFF / #20272C','#019D91','Inter + DM Sans','64px / 500, 자간 -4%','14px/400, 12px/400','고른 4열, 316×208, 간격 32px','16px','가운데 큰 검색 + 추천어'],
+ ['PromptHero','#000000 / #FFFFFF','(흑백)','Inter','60px / 700, 자간 -1.5px','12px/500, 14px/500','엇갈린 5열, 240px','작음','56px 알약, 18px 글자']];
+document.getElementById('rtable').innerHTML=sites.map(r=>`<tr><td><b>${r[0]}</b></td><td class="n">${r[1].split(' / ').map(sw).join('')}${esc(r[1])}</td><td class="n">${r[2].startsWith('#')?sw(r[2]):''}${esc(r[2])}</td><td>${esc(r[3])}</td><td>${esc(r[4])}</td><td>${esc(r[5])}</td><td>${esc(r[6])}</td><td class="n">${esc(r[7])}</td><td>${esc(r[8])}</td></tr>`).join('');
+
+const pats=[
+ ['콘텐츠가 첫 화면을 차지해요','Pinterest·Midjourney·Cosmos·Dribbble은 큰 배너 없이 바로 격자가 나와요. 큰 제목은 홍보용 첫 페이지(LottieFiles 64px, PromptHero 60px)에만 있어요.'],
+ ['검색창이 가장 넓은 요소예요','6곳 모두 검색이 상단 중앙이나 히어로 한가운데 있고, 높이 48~56px, 글자 16~18px이에요.'],
+ ['작은 글씨가 대부분이에요','카드 정보는 12~14px, 굵기 500~600으로 차분하게 써요. 눈에 띄는 건 썸네일이에요.'],
+ ['강조색은 하나뿐이에요','Pinterest 빨강, Dribbble 분홍, LottieFiles 청록처럼 버튼과 선택 상태에만 써요. 나머지는 흑백 단계예요.'],
+ ['카테고리 칩 줄이 표준이에요','Pinterest·Cosmos·Dribbble·Prompt Motion 모두 상단 아래에 가로로 긴 칩 줄이 있어요.'],
+ ['어두운 바탕 = 만드는 도구','Midjourney·PromptHero처럼 이미지를 생성하는 쪽은 어둡고, 모아 보는 쪽은 밝아요. 우리는 둘 사이라 영상이 잘 보이는 어두운 쪽을 골랐어요.']];
+document.getElementById('patterns').innerHTML=pats.map(p=>`<div class="f"><h3>${esc(p[0])}</h3><p>${esc(p[1])}</p></div>`).join('');
+
+const pal=[
+ ['바탕','#0E0F12','페이지 전체'],['면 1','#17181D','카드·검색창·칩'],['면 2','#202128','눌린 버튼·선택 탭'],['선','#2B2C35','테두리·구분선'],
+ ['글자','#F0F0F3','제목·본문'],['보조 글자','#A1A3AE','설명·메타 (대비 7.5:1)'],['흐린 글자','#6E7080','날짜·자리표시'],
+ ['강조 라임','#C8F03C','AI 버튼·선택·복사 완료'],['라임 위 글자','#121406','강조색 버튼 글자'],['오류','#FF6B5E','검색 실패·영상 오류']];
+document.getElementById('pal').innerHTML=pal.map(c=>`<div class="chip"><div style="background:${c[1]}"></div><p><b>${esc(c[0])}</b>${esc(c[2])}<br><button type="button" data-hex="${c[1]}" aria-label="${esc(c[0])} 색 코드 복사">${c[1]}</button></p></div>`).join('');
+
+const spec=[
+ ['홈 큰 제목','40px · 700 (폰 28px)','1.2 · -0.02em','LottieFiles 64, PromptHero 60 → 한글이라 작게',40,700],
+ ['상세 창 제목','24px · 700','1.3 · -0.01em','Pinterest 28/700',24,700],
+ ['섹션 제목','20px · 600','1.3 · -0.01em','Cosmos 20/400',20,600],
+ ['본문 · 검색 입력','16px · 400','1.6 · 0','6곳 모두 16px',16,400],
+ ['카드 제목','15px · 600','1.4 · 0','Pinterest 16/500, Dribbble 14/500',15,600],
+ ['칩 · 버튼 · 메타','14px · 500','1.4 · 0','Midjourney 14/600, Cosmos 14/500',14,500],
+ ['가장 작은 글씨','13px · 400','1.4 · 0','Dribbble·Pinterest 12 → 한글 최소 13',13,400],
+ ['프롬프트 본문','14px · JetBrains Mono','1.7 · 0','영어 원문을 읽기 쉽게',14,400]];
+document.getElementById('spec').innerHTML=spec.map((r,i)=>`<tr><td><b>${esc(r[0])}</b></td><td><span class="sample" style="font-size:${Math.min(r[4],32)}px;font-weight:${r[5]};${i===7?"font-family:'JetBrains Mono',monospace":''}">${i===7?'Make a 10s loop':'모션 위키'}</span></td><td class="n">${esc(r[1])}</td><td class="n">${esc(r[2])}</td><td class="small mut">${esc(r[3])}</td></tr>`).join('');
+
+const nums=[
+ ['상단 바 높이','64px, 스크롤해도 고정'],['검색창','높이 48px · 알약(999px) · 글자 16px'],['좌우 여백','데스크톱 32px · 폰 16px'],
+ ['격자 열 수','1280px↑ 4열 · 1024 3열 · 640 2열 · 그 아래 1열'],['카드 간격','데스크톱 20px · 폰 12px'],['카드 모서리','12px (Dribbble 12, LottieFiles 16 사이)'],
+ ['썸네일 비율','16:9 고정, 세로·정사각은 검은 여백에 맞춤'],['칩','높이 36px · 알약 · 글자 14px'],['버튼','높이 40px (주요 버튼·폰 44px)'],
+ ['상세 창','최대 1100px · 영상 60% / 정보 40%'],['움직임','카드 올림 3px · 0.2초 · ‘동작 줄이기’ 설정이면 끔']];
+document.getElementById('nums').innerHTML=nums.map(n=>`<div><span>${esc(n[0])}</span><b>${esc(n[1])}</b></div>`).join('');
+
+const f1=[
+ ['영어라서 무슨 영상인지 모르겠어요','한국어 한 줄 요약 + 전체 번역 보기','카드에 한 줄, 상세 창에 ‘한국어로 보기’ 버튼. 244개를 Haiku로 미리 한 번 만들어 저장하니 방문자마다 비용이 들지 않아요.',['API 한 번 · 약 40원','난이도 보통']],
+ ['인스타 릴스용 세로 영상만 보고 싶어요','화면 비율 필터 (가로 · 세로 · 정사각)','데이터에 가로·세로 크기가 이미 있어서 바로 만들 수 있어요. 세로 19개, 정사각 15개.',['데이터 있음','난이도 쉬움']],
+ ['마음에 드는 걸 모아 두고 싶어요','보관함 ♡ (로그인 없이)','카드와 상세 창의 하트로 저장, 상단 ♡에서 모아 보기. 브라우저에 저장되니 계정이 필요 없어요.',['localStorage','난이도 쉬움']],
+ ['이거랑 비슷한 게 더 있나요?','비슷한 모션 더 보기','상세 창 아래에 같은 태그를 가장 많이 공유하는 6개를 보여 줘요. 검색을 다시 할 필요가 없어요.',['태그 비교','난이도 쉬움']],
+ ['색이랑 문구만 바꾸고 싶어요','프롬프트 바꿔서 복사하기','문구 · 색 · 비율 · 길이 네 칸을 채우면 원본 프롬프트 끝에 “이렇게 바꿔 주세요” 문단을 붙여 복사해요. 우리 차별점(수정)을 이용자가 직접 써 보는 기능이에요.',['API 없이 가능','난이도 보통']],
+ ['Claude 채팅만으로 되나요?','‘바로 시도’ / ‘설치 필요’ 배지','프롬프트에서 Remotion·Playwright·ffmpeg·Three.js 같은 단어를 찾아 표시해요. 초보자가 헛걸음하지 않게요.',['키워드 검사','난이도 쉬움']]];
+const f2=[
+ ['영상이 너무 많이 움직여서 어지러워요 / 데이터가 아까워요','미리보기 자동재생 끄기 스위치','Prompt Motion의 ‘Pause previews’와 같은 기능. 원본 서버 부담도 줄어요.',['난이도 쉬움']],
+ ['뭘 검색해야 할지 모르겠어요','예시 질문 칩 + 최근 검색어','검색창 아래 예시 3개, 검색창을 누르면 최근 검색어 5개.',['난이도 쉬움']],
+ ['아까 본 게 뭐였지?','최근 본 모션','상단 ↺ 에서 최근 연 항목 12개.',['localStorage','난이도 쉬움']],
+ ['그냥 구경하고 싶어요','무작위 정렬 (오늘의 발견)','들어올 때마다 순서가 바뀌어 다시 올 이유가 생겨요.',['난이도 쉬움']],
+ ['원본이랑 수정본 차이를 자세히 보고 싶어요','비교 슬라이더 + 바뀐 줄 표시','두 영상을 겹쳐 놓고 가운데 손잡이로 밀어 비교, 프롬프트에서 바뀐 줄은 라임색으로 표시.',['난이도 보통']],
+ ['키보드로 빨리 넘기고 싶어요','단축키 / ← → Esc','/ 로 검색, 상세 창에서 ← → 로 다음 항목, Esc로 닫기.',['난이도 쉬움']],
+ ['영상이 안 나와요','영상 오류 대체 화면','원본 서버 영상이 막히면 썸네일과 ‘원본에서 보기’ 링크로 바꿔 보여 줘요.',['난이도 쉬움']],
+ ['프롬프트가 너무 길어요','길이 배지 + 접어 보기','짧음(300자 미만) · 보통 · 설계서(2,000자 이상) 배지, 긴 건 처음 12줄만 보이고 펼치기.',['난이도 쉬움']]];
+const fc=f=>`<div class="f"><q>${esc(f[0])}</q><h3>${esc(f[1])}</h3><p>${esc(f[2])}</p><div class="meta">${f[3].map(m=>`<span>${esc(m)}</span>`).join('')}</div></div>`;
+document.getElementById('f1').innerHTML=f1.map(fc).join('');
+document.getElementById('f2').innerHTML=f2.map(fc).join('');
+
+const cards=[['UI 상태 모핑','@twoclipping','a3','#101a2c','제품 UI'],['볼드 타이포 쇼릴','@motiondsgnr','a1','#16181c','키네틱'],['화이트 볼 루프','@rossaxbt','a2','#191a1f','제품 UI'],['주식 앱 프로모','@ultimaxbt','a3','#141f17','차트'],['파티클 로고','@ajith_io','a2','#1d1426','파티클'],['데이터 감사 프로모','@PalashBagchi11','a1','#1b1a12','차트'],['음악 비주얼라이저','@LexnLin','a3','#21140f','음악'],['3D 랜딩 스크롤','@twoclipping','a2','#0f1a1d','제품 UI']];
+document.getElementById('mgrid').innerHTML=cards.map(c=>`<div class="card"><div class="th ${c[2]}"><b style="background:${c[3]}"></b><i class="shape"></i><span class="tag">${esc(c[4])}</span><span class="fav">♡</span></div><div class="ct">${esc(c[0])}</div><div class="cm">${esc(c[1])}</div></div>`).join('');
+
+const toast=document.getElementById('toast');let tt;
+document.getElementById('pal').addEventListener('click',async e=>{const b=e.target.closest('button[data-hex]');if(!b)return;try{await navigator.clipboard.writeText(b.dataset.hex);toast.textContent=b.dataset.hex+' 복사했어요'}catch{toast.textContent='복사가 막혀 있어요: '+b.dataset.hex}toast.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toast.classList.remove('on'),1600)});
+}
+</script>
+</body>
+</html>

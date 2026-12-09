@@ -1,0 +1,23 @@
+{
+  "name": "motion-prompt-wiki",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "scrape": "node scripts/scrape.mjs",
+    "scrape:motif": "node scripts/scrape-motif.mjs",
+    "clean": "node scripts/clean-titles.mjs",
+    "index": "node scripts/build-index.mjs",
+    "translate": "node scripts/translate.mjs",
+    "retitle": "node scripts/retitle.mjs",
+    "check:videos": "node scripts/check-videos.mjs"
+  },
+  "devDependencies": {
+    "cheerio": "^1.2.0"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.18.0",
+    "google-auth-library": "^10.9.1",
+    "zod": "^4.6.7"
+  }
+}

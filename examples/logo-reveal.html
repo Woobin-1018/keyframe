@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Keyframe 로고 등장 (수정본)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  html, body { margin: 0; height: 100%; background: #06070d; overflow: hidden; }
+  body { display: grid; place-items: center; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+// 수정한 프롬프트로 만든 결과: 점과 선이 마름모(키프레임) 로고를 그리고, 삼각형 조각이 날아와 채운 뒤
+// 앱 아이콘이 되어 타임라인 선이 뻗고 'Keyframe' 글자가 타자 치듯 나타나는 12초 반복 영상.
+// 모든 그림은 seek(t) 한 함수가 시간만 보고 그린다.
+const C = document.getElementById('c'), X = C.getContext('2d');
+const W = 1920, H = 1080, D = 12;
+const AC = '#7c93ff';
+const FONT = '"Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+
+function fit() {
+  const s = Math.min(innerWidth / W, innerHeight / H);
+  C.style.width = W * s + 'px';
+  C.style.height = H * s + 'px';
+}
+addEventListener('resize', fit); fit();
+
+const cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const p = (t, a, b) => cl((t - a) / (b - a));
+const lerp = (a, b, k) => a + (b - a) * k;
+const eo = (k) => 1 - Math.pow(1 - k, 3);
+const eio = (k) => (k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
+function spring(s, z = .5, w = 10) {
+  if (s <= 0) return 0;
+  const wd = w * Math.sqrt(1 - z * z);
+  return 1 - Math.exp(-z * w * s) * (Math.cos(wd * s) + (z * w / wd) * Math.sin(wd * s));
+}
+function rng(seed) { return () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296; }
+const R = rng(7);
+
+// ── 로고 모양: 키프레임 마름모를 작은 삼각형 격자로 나눈 로우폴리 ──
+const RD = 168;                                       // 마름모 중심에서 꼭짓점까지
+const A = [0, -RD], B = [RD, 0], Cc = [0, RD], Dd = [-RD, 0]; // 위·오른쪽·아래·왼쪽 꼭짓점
+const N = 5;
+const idx = (i, j) => i * (N + 1) + j;
+const nodes = [];
+for (let i = 0; i <= N; i++) for (let j = 0; j <= N; j++) {
+  // 위 꼭짓점에서 오른쪽(i)·왼쪽(j) 변을 따라 나눈 격자
+  let x = A[0] + (B[0] - A[0]) * i / N + (Dd[0] - A[0]) * j / N;
+  let y = A[1] + (B[1] - A[1]) * i / N + (Dd[1] - A[1]) * j / N;
+  const edge = i === 0 || j === 0 || i === N || j === N;
+  if (!edge) { x += (R() - .5) * 22; y += (R() - .5) * 22; } // 안쪽 점만 살짝 흔들어 손으로 깎은 느낌
+  const ang = R() * Math.PI * 2, far = 500 + R() * 520;
+  nodes[idx(i, j)] = { x, y, sx: Math.cos(ang) * far, sy: Math.sin(ang) * far * .7, d: .3 + R() * 1.9 };
+}
+const edges = [], faces = [];
+const addEdge = (a, b) => edges.push([a, b, R()]);
+for (let i = 0; i <= N; i++) for (let j = 0; j <= N; j++) {
+  const a = idx(i, j);
+  if (i < N) addEdge(a, idx(i + 1, j));
+  if (j < N) addEdge(a, idx(i, j + 1));
+  if (i < N && j < N) {
+    const b = idx(i + 1, j), c = idx(i, j + 1), d = idx(i + 1, j + 1);
+    addEdge(b, c);
+    faces.push([a, b, c], [b, d, c]);
+  }
+}
+// 조각마다 색(파란·보라 계열, 위쪽일수록 밝게)과 날아오는 방향
+const facets = faces.map((f) => {
+  const cx = f.reduce((s, k) => s + nodes[k].x, 0) / 3, cy = f.reduce((s, k) => s + nodes[k].y, 0) / 3;
+  const hue = 226 + (R() - .5) * 26 + (R() < .15 ? 22 : 0);
+  const light = cl(78 - (cy + RD) / (RD * 2) * 26 - (cx + RD) / (RD * 2) * 8 + (R() - .5) * 18, 44, 92);
+  const sat = 70 + R() * 25;
+  const ang = Math.atan2(cy, cx) + (R() - .5) * 1.2, far = 380 + R() * 520;
+  return {
+    f, cx, cy, color: `hsl(${hue.toFixed(0)} ${sat.toFixed(0)}% ${light.toFixed(0)}%)`,
+    ox: Math.cos(ang) * far, oy: Math.sin(ang) * far, rot: (R() - .5) * 3.2, delay: 3.1 + R() * 2.6,
+  };
+});
+
+function roundRect(x, y, w, h, r) {
+  X.beginPath();
+  X.moveTo(x + r, y);
+  X.arcTo(x + w, y, x + w, y + h, r);
+  X.arcTo(x + w, y + h, x, y + h, r);
+  X.arcTo(x, y + h, x, y, r);
+  X.arcTo(x, y, x + w, y, r);
+  X.closePath();
+}
+
+const WORD = 'Keyframe';
+const TAG = '모션그래픽 프롬프트 생성기';
+
+function seek(t) {
+  X.setTransform(1, 0, 0, 1, 0, 0);
+  X.globalAlpha = 1;
+  // 배경: 원본처럼 거의 검은 남색 + 가운데만 살짝 밝게
+  const bg = X.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, W * .62);
+  bg.addColorStop(0, '#121730');
+  bg.addColorStop(.55, '#0a0c18');
+  bg.addColorStop(1, '#05060b');
+  X.fillStyle = bg;
+  X.fillRect(0, 0, W, H);
+
+  const out = 1 - eio(p(t, 11.2, 11.9)); // 끝에서 사라져 처음과 이어짐
+  if (out <= 0) return;
+
+  // 마지막 배치: [아이콘][글자] 묶음을 가운데에
+  X.font = `800 132px ${FONT}`;
+  X.letterSpacing = '-3px';
+  const textW = X.measureText(WORD).width;
+  const S = 220, GAP = 46;
+  const groupW = S + GAP + textW;
+  const iconX = W / 2 - groupW / 2 + S / 2;
+  const move = eio(p(t, 8.2, 9.1));
+  const gx = lerp(W / 2, iconX, move), gy = H / 2;
+  const gs = lerp(1, S / 400, move);               // 아이콘 묶음 크기 (400 → 220)
+  const sq = spring(t - 6.9, .55, 9);              // 둥근 사각형 아이콘 틀
+  const ms = lerp(1.25, .85, eio(p(t, 6.9, 7.8))); // 틀 안으로 들어가며 마크가 작아짐
+  // 처음엔 살짝 비스듬히 돌아간 상태에서 정면으로 (입체감)
+  const turn = lerp(.75, 0, eio(p(t, .3, 6.2)));
+
+  X.save();
+  X.globalAlpha = out;
+  X.translate(gx, gy);
+  X.scale(gs, gs);
+
+  // 아이콘 틀
+  if (sq > 0) {
+    X.save();
+    X.scale(sq, sq);
+    const g = X.createLinearGradient(-200, -200, 200, 200);
+    g.addColorStop(0, '#26306a');
+    g.addColorStop(.55, '#151a36');
+    g.addColorStop(1, '#0d1024');
+    X.shadowColor = 'rgba(80, 100, 255, .35)';
+    X.shadowBlur = 60;
+    X.fillStyle = g;
+    roundRect(-200, -200, 400, 400, 92);
+    X.fill();
+    X.shadowBlur = 0;
+    X.strokeStyle = 'rgba(255,255,255,.09)';
+    X.lineWidth = 2;
+    X.stroke();
+    X.restore();
+  }
+
+  X.save();
+  X.scale(ms * Math.cos(turn), ms);
+  X.transform(1, Math.sin(turn) * .18, 0, 1, 0, 0);
+
+  // 점의 현재 위치
+  const pos = nodes.map((n) => {
+    if (!n) return null;
+    const k = eo(p(t, n.d, n.d + 1.6));
+    return { x: lerp(n.sx, n.x, k), y: lerp(n.sy, n.y, k), a: p(t, n.d - .2, n.d + .4) };
+  });
+
+  // 선: 두 점이 다 자리 잡으면 그어지고, 조각이 다 찬 뒤 사라짐
+  const lineOut = 1 - p(t, 6.0, 7.0);
+  if (lineOut > 0) {
+    X.lineWidth = 1.6 / ms;
+    for (const [a, b, r] of edges) {
+      const na = nodes[a], nb = nodes[b];
+      const start = Math.max(na.d, nb.d) + .9 + r * .5;
+      const k = eo(p(t, start, start + .7));
+      if (k <= 0) continue;
+      const pa = pos[a], pb = pos[b];
+      X.strokeStyle = `rgba(214, 222, 255, ${.5 * lineOut})`;
+      X.beginPath();
+      X.moveTo(pa.x, pa.y);
+      X.lineTo(lerp(pa.x, pb.x, k), lerp(pa.y, pb.y, k));
+      X.stroke();
+    }
+  }
+
+  // 삼각형 조각: 바깥에서 돌며 날아와 제자리에
+  for (const fc of facets) {
+    const k = eo(p(t, fc.delay, fc.delay + 1.1));
+    if (k <= 0) continue;
+    X.save();
+    X.translate(fc.cx + fc.ox * (1 - k), fc.cy + fc.oy * (1 - k));
+    X.rotate(fc.rot * (1 - k));
+    const s = lerp(.35, 1, k);
+    X.scale(s, s);
+    X.globalAlpha = out * cl(k * 1.6);
+    X.fillStyle = fc.color;
+    X.beginPath();
+    fc.f.forEach((n, i) => { const q = nodes[n]; (i ? X.lineTo : X.moveTo).call(X, q.x - fc.cx, q.y - fc.cy); });
+    X.closePath();
+    X.fill();
+    X.strokeStyle = fc.color; // 조각 사이 틈 메우기
+    X.lineWidth = 1;
+    X.stroke();
+    X.restore();
+  }
+  X.globalAlpha = out;
+
+  // 점: 선이 남아 있는 동안만
+  if (lineOut > 0) {
+    for (const q of pos) {
+      if (!q || q.a <= 0) continue;
+      X.fillStyle = `rgba(236, 240, 255, ${q.a * lineOut})`;
+      X.beginPath();
+      X.arc(q.x, q.y, 3.4 / ms, 0, Math.PI * 2);
+      X.fill();
+    }
+  }
+
+  // 다 맞춰진 순간 빛이 한 번 훑고 지나감
+  const sweep = p(t, 6.3, 7.1);
+  if (sweep > 0 && sweep < 1) {
+    X.save();
+    X.beginPath();
+    X.moveTo(A[0], A[1]); X.lineTo(B[0], B[1]); X.lineTo(Cc[0], Cc[1]); X.lineTo(Dd[0], Dd[1]); X.closePath();
+    X.clip();
+    const sx = lerp(-260, 300, sweep);
+    const gl = X.createLinearGradient(sx - 90, 0, sx + 90, 0);
+    gl.addColorStop(0, 'rgba(255,255,255,0)');
+    gl.addColorStop(.5, 'rgba(255,255,255,.45)');
+    gl.addColorStop(1, 'rgba(255,255,255,0)');
+    X.fillStyle = gl;
+    X.fillRect(-200, -200, 400, 400);
+    X.restore();
+  }
+  // 타임라인: 아이콘 틀이 잡히면 마름모 양옆으로 파란 선이 뻗는다
+  const tl = eo(p(t, 7.3, 8.1));
+  if (tl > 0) {
+    X.strokeStyle = AC;
+    X.lineCap = 'round';
+    X.lineWidth = 12;
+    const from = RD + 26, to = lerp(from, 222, tl);
+    X.beginPath();
+    X.moveTo(-from, 0); X.lineTo(-to, 0);
+    X.moveTo(from, 0); X.lineTo(to, 0);
+    X.stroke();
+  }
+  X.restore(); // 마크
+  X.restore(); // 아이콘 묶음
+
+  // 글자: 타자 치듯 한 글자씩, 파란 커서와 함께
+  if (t >= 9.0) {
+    const textX = iconX + S / 2 + GAP;
+    const typed = Math.min(WORD.length, Math.floor((t - 9.1) / .16) + 1);
+    X.globalAlpha = out;
+    X.font = `800 132px ${FONT}`;
+    X.letterSpacing = '-3px';
+    X.textBaseline = 'alphabetic';
+    X.textAlign = 'left';
+    X.fillStyle = '#f2f4ff';
+    const shown = WORD.slice(0, Math.max(0, typed));
+    X.fillText(shown, textX, gy + 44);
+    const cw = X.measureText(shown).width;
+    const blink = t < 10.0 || Math.floor((t - 10.0) / .45) % 2 === 0;
+    const cursorA = 1 - p(t, 10.7, 10.9);
+    if (blink && cursorA > 0) {
+      X.globalAlpha = out * cursorA;
+      X.fillStyle = AC;
+      X.fillRect(textX + cw + 10, gy - 66, 9, 124);
+    }
+    // 아래 작은 글씨
+    const tk = eo(p(t, 10.2, 10.8));
+    X.globalAlpha = out * tk;
+    X.letterSpacing = '0px';
+    X.font = `600 38px ${FONT}`;
+    X.fillStyle = '#a7b0d6';
+    X.fillText(TAG, textX + 4, gy + 112 + (1 - tk) * 14);
+    X.globalAlpha = 1;
+  }
+}
+
+window.seek = seek;
+// 재생 조절: Keyframe 비교 화면이 player.play()로 처음부터 틀고 player.stop()으로 대표 장면에 멈춘다.
+// 주소에 ?still 이 붙으면 처음엔 대표 장면(10.9초)만 보여 주고 기다린다.
+const STILL = 10.9;
+let t0 = null, raf = 0;
+function loop(now) {
+  if (t0 === null) t0 = now;
+  seek(((now - t0) / 1000) % D);
+  raf = requestAnimationFrame(loop);
+}
+window.player = {
+  play() { cancelAnimationFrame(raf); t0 = null; raf = requestAnimationFrame(loop); },
+  stop() { cancelAnimationFrame(raf); seek(STILL); },
+};
+if (new URLSearchParams(location.search).has('still')) {
+  seek(STILL);
+  document.fonts?.ready.then(() => { if (!raf) seek(STILL); });
+} else player.play();
+</script>
+</body>
+</html>

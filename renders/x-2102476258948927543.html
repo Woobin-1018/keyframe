@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Pixel Wizard</title>
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden}
+body{display:flex;align-items:center;justify-content:center}
+canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
+</style>
+</head>
+<body>
+<canvas id="d"></canvas>
+<script>
+(function(){
+"use strict";
+const W=128,H=96;
+const P=["#0a0a1f","#12123a","#1c1b52","#2b2a7a","#3d3f94","#120f1e","#272238","#433d5c",
+"#f6f2ea","#c4bfd6","#8b84a6","#4a1330","#8f2a4c","#d04f5c","#f0a77a","#f2c14e",
+"#b07a3c","#5e3a1c","#38e0ff","#ff4fd8","#ffe94a","#8a6bff","#1a6f9e","#8a2a96","#4a3aa8"];
+const RAMP=new Uint8Array([8,18,22,2, 8,19,23,2, 8,20,15,17, 8,21,24,2]);
+const RLO=new Uint8Array([22,23,15,24]);
+const RMAIN=new Uint8Array([18,19,20,21]);
+
+const disp=document.getElementById('d'),dctx=disp.getContext('2d');
+const off=document.createElement('canvas');off.width=W;off.height=H;
+const octx=off.getContext('2d');
+const bgc=document.createElement('canvas');bgc.width=W;bgc.height=H;
+const bctx=bgc.getContext('2d');
+let g=bctx;
+function R(x,y,w,h,c){g.fillStyle=P[c];g.fillRect(x|0,y|0,w|0,h|0);}
+function circleFill(x,y,r,c){for(let dy=-r;dy<=r;dy++){const w=(Math.sqrt(r*r-dy*dy)+.5)|0;R(x-w,y+dy,2*w+1,1,c);}}
+function ring(x,y,r,c){for(let dy=-r;dy<=r;dy++){const wo=(Math.sqrt(r*r-dy*dy)+.5)|0;const q=(r-1)*(r-1)-dy*dy;
+ if(q<=0){R(x-wo,y+dy,2*wo+1,1,c);}else{const wi=(Math.sqrt(q)+.5)|0;let t=wo-wi;if(t<1)t=1;R(x-wo,y+dy,t,1,c);R(x+wo-t+1,y+dy,t,1,c);}}}
+function line(x0,y0,x1,y1,c,w,ox,oy){
+ const dx=Math.abs(x1-x0),dy=-Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1;let e=dx+dy;
+ for(;;){R(x0+ox,y0+oy,w,w,c);if(x0===x1&&y0===y1)break;const e2=2*e;if(e2>=dy){e+=dy;x0+=sx;}if(e2<=dx){e+=dx;y0+=sy;}}}
+
+let seed=123456789;
+function rnd(){seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return (seed>>>0)/4294967296;}
+
+/* ---------- static background ---------- */
+const NS=24,starX=new Uint8Array(NS),starY=new Uint8Array(NS);
+function buildBG(){
+ g=bctx;
+ const bands=[[0,18,0],[18,34,1],[34,50,2],[50,64,3],[64,78,4]];
+ for(let i=0;i<5;i++)R(0,bands[i][0],W,bands[i][1]-bands[i][0],bands[i][2]);
+ for(let i=1;i<5;i++){const b=bands[i][0],n=bands[i][2],p=bands[i-1][2];
+  for(let x=0;x<W;x++){if((x&1)===0)R(x,b-1,1,1,n);else R(x,b,1,1,p);
+   if((x&3)===0)R(x,b-2,1,1,n);if((x&3)===2)R(x,b+1,1,1,p);}}
+ // moon
+ const mx=100,my=16;
+ for(let dy=-13;dy<=13;dy++)for(let dx=-13;dx<=13;dx++){const d=dx*dx+dy*dy;
+  if(d>64&&d<=169&&((dx+dy)&1)===0)R(mx+dx,my+dy,1,1,d<121?3:2);}
+ for(let dy=-8;dy<=8;dy++)for(let dx=-8;dx<=8;dx++){const d=dx*dx+dy*dy;
+  if(d<=64){let c=9;if((dx+2)*(dx+2)+(dy+2)*(dy+2)<=34)c=8;R(mx+dx,my+dy,1,1,c);}}
+ R(mx+3,my+1,2,1,10);R(mx+3,my+2,1,1,10);R(mx-3,my+3,2,2,10);R(mx+1,my-4,2,1,10);R(mx+4,my+4,1,1,10);
+ // hills
+ for(let x=0;x<W;x++){
+  const h=70+Math.round(3*Math.sin(x*.07)+2*Math.sin(x*.19+1));R(x,h,1,78-h,2);}
+ for(let x=0;x<W;x++){
+  const h=74+Math.round(2*Math.sin(x*.11+2)+Math.sin(x*.31));R(x,h,1,78-h,1);}
+ const tx=[8,17,95,124],th=[15,12,13,11];
+ for(let t=0;t<4;t++){const h=th[t];for(let r=0;r<h;r++){const hw=((r*5)/h|0)+(r>2?1:0);R(tx[t]-hw,76-h+r,2*hw+1,1,0);}R(tx[t],76,1,2,0);}
+ // floor
+ R(0,78,W,18,6);R(0,78,W,1,7);
+ for(let k=0;k<4;k++){const y=83+k*5;if(y<H)R(0,y,W,1,5);
+  const o=(k&1)?8:0;for(let x=o;x<W;x+=16)R(x,y-4,1,4,5);}
+ R(0,95,W,1,5);
+ for(let i=0;i<60;i++){R((rnd()*W)|0,79+((rnd()*15)|0),1,1,(i&1)?7:5);}
+ // stars
+ for(let i=0;i<NS;i++){let x,y;do{x=(rnd()*W)|0;y=(rnd()*58)|0;}while((x-100)*(x-100)+(y-16)*(y-16)<340);starX[i]=x;starY[i]=y;}
+}
+
+/* ---------- state ---------- */
+const DUR=[120,110,45,80],EASE=[60,110,12,70];
+const KF=new Float32Array([0,5,0,0, 1,-10,-1,-1, .65,62,1,2, 0,5,0,0]);
+const cur=new Float32Array([0,5,0,0]),from=new Float32Array(4),to=new Float32Array(4),hp=new Float32Array([0,5,0,0]);
+const SEQ=new Int8Array([0,1,0,-1]);
+let state=0,st=0,tick=0,m=3,lastQ=-1;
+let bobH=0,bs=0,rsw=0,rimI=0,rimL=0;
+let cx=36,top=52,hx=36,hdx=46,hdy=62,tipx=0,tipy=0,basex=0,basey=0,gx=0,gy=0,sinT=0;
+let shakeT=0,hitT=0,runeT=0;
+const fT=new Int8Array(2),fX=new Int16Array(2),fY=new Int16Array(2);
+let pa=0,pp=0,pox=0,poy=0,pxp=0,pyp=0;
+
+/* ---------- particles ---------- */
+const N=240;
+const ppx=new Float32Array(N),ppy=new Float32Array(N),pvx=new Float32Array(N),pvy=new Float32Array(N),
+ pang=new Float32Array(N),prad=new Float32Array(N),pl=new Int16Array(N),pmx=new Int16Array(N),pmo=new Uint8Array(N),pco=new Uint8Array(N);
+let nx=0;
+function sp(mode,x,y,vx,vy,life,col,a,rad){
+ for(let n=0;n<N;n++){nx=(nx+1)%N;if(pl[nx]<=0){
+  ppx[nx]=x;ppy[nx]=y;pvx[nx]=vx;pvy[nx]=vy;pl[nx]=life;pmx[nx]=life;pmo[nx]=mode;pco[nx]=col;pang[nx]=a;prad[nx]=rad;return;}}
+}
+function burst(x,y,n,spd){
+ for(let i=0;i<n;i++){const a=rnd()*6.2832,s=.5+rnd()*spd;
+  sp(2,x,y,Math.cos(a)*s,Math.sin(a)*s,(28+rnd()*28)|0,m,0,0);}
+}
+
+function setState(s){
+ state=s;st=0;from.set(cur);
+ for(let i=0;i<4;i++)to[i]=KF[s*4+i];
+ if(s===0)m=(m+1)&3;
+ if(s===2){burst(gx,gy,46,2.6);fT[0]=10;fX[0]=gx;fY[0]=gy;shakeT=8;}
+}
+
+function layout(){
+ cx=36+Math.round(hp[3]);top=52+bobH;hx=cx+Math.round(hp[2]);
+ const arm=hp[0];
+ hdx=cx+10+Math.round(arm*2);hdy=top+10-Math.round(arm*17);
+ const th=hp[1]*Math.PI/180,s=Math.sin(th),c=Math.cos(th);sinT=s;
+ tipx=hdx+Math.round(s*25);tipy=hdy-Math.round(c*25);
+ basex=hdx-Math.round(s*9);basey=hdy+Math.round(c*9);
+ gx=tipx;gy=tipy-1;
+}
+
+function update(){
+ tick++;st++;
+ if(st>=DUR[state])setState((state+1)&3);
+ // pose
+ let t=st/EASE[state];if(t>1)t=1;
+ const e=state===2?1-(1-t)*(1-t)*(1-t):t*t*(3-2*t);
+ for(let i=0;i<4;i++)cur[i]=from[i]+(to[i]-from[i])*e;
+ // rim
+ if(state===0)rimI=.12;
+ else if(state===1)rimI=.15+.65*(st/DUR[1])+((tick*3)%5===0?.15:0);
+ else if(state===2)rimI=1-.4*st/DUR[2];
+ else rimI=.6*(1-st/DUR[3]);
+ rimL=rimI>=.8?3:rimI>=.5?2:rimI>=.2?1:0;
+ // 12fps held pose
+ const q=(tick*12/60)|0;
+ if(q!==lastQ){lastQ=q;
+  for(let i=0;i<4;i++)hp[i]=cur[i];
+  const act=state===1||state===2;
+  bobH=act?0:((tick/36)|0)&1;
+  bs=SEQ[((tick/18)|0)&3]+(act?-1:0);
+  rsw=(state===1&&st>40)?((((tick/3)|0)&1)?1:-1):SEQ[(((tick/24)|0)+1)&3];
+  layout();
+ }
+ // events
+ if(state===0&&tick%26===0)sp(3,gx,gy,(rnd()-.5)*.3,-.18,44,m,0,0);
+ if(state===1&&(st%2===0||st>50))sp(1,gx,gy,0,0,60,m,rnd()*6.28,16+rnd()*8);
+ if(state===2&&st===6){pa=1;pp=0;pox=gx;poy=gy;pxp=gx;pyp=gy;}
+ if(pa){
+  pp+=1/30;
+  if(pp>=1){pa=0;burst(115,66,38,2.4);fT[1]=10;fX[1]=115;fY[1]=66;shakeT=8;hitT=8;runeT=100;}
+  else{const ee=pp*pp*.7+pp*.3;pxp=(pox+(115-pox)*ee)|0;pyp=(poy+(66-poy)*ee-Math.sin(pp*Math.PI)*6)|0;
+   sp(3,pxp,pyp,(rnd()-.5)*.6,(rnd()-.5)*.6,(16+rnd()*10)|0,m,0,0);}
+ }
+ if(shakeT>0)shakeT--;if(hitT>0)hitT--;if(runeT>0)runeT--;
+ for(let i=0;i<2;i++)if(fT[i]>0)fT[i]--;
+ // particles
+ for(let i=0;i<N;i++){
+  if(pl[i]<=0)continue;pl[i]--;
+  const mo=pmo[i];
+  if(mo===1){pang[i]+=.1+1.4/(prad[i]+5);prad[i]*=.955;
+   ppx[i]=gx+Math.cos(pang[i])*prad[i];ppy[i]=gy+Math.sin(pang[i])*prad[i]*.85;if(prad[i]<1.2)pl[i]=0;}
+  else if(mo===2){pvx[i]*=.965;pvy[i]=pvy[i]*.965+.03;ppx[i]+=pvx[i];ppy[i]+=pvy[i];}
+  else{pvx[i]*=.97;pvy[i]*=.99;ppx[i]+=pvx[i];ppy[i]+=pvy[i];}
+ }
+}
+
+/* ---------- drawing ---------- */
+function wizard(){
+ const rc=rimL===0?-1:(rimL===1?RLO[m]:RMAIN[m]);
+ const dy=bobH;
+ R(cx-10,78,21,1,5);R(cx-7,79,15,1,5);
+ // robe
+ const n=76-top+1;
+ for(let i=0;i<n;i++){
+  const y=top+i,hw=5+((i*5/n)|0),o=Math.round(rsw*i/n),x0=cx-hw+o,x1=cx+hw+o;
+  R(x0,y,x1-x0+1,1,12);
+  R(cx+o+2,y,hw-2,1,13);
+  R(x0,y,1,1,11);R(x1,y,1,1,rc>=0?rc:11);
+  if(rimL===3)R(x1-1,y,1,1,RLO[m]);
+  if(i===9){R(x0,y,x1-x0+1,1,17);R(cx+o,y,2,1,20);}
+  if(i>=12&&i<n-1&&(i&3)!==0)R(cx+o-3,y,1,1,11);
+  if(i===n-2){for(let x=x0+1;x<x1;x+=2)R(x,y,1,1,15);}
+  if(i===n-1){R(x0,y,x1-x0+1,1,11);if(rc>=0)R(x1,y,1,1,rc);}
+ }
+ R(cx-6,77,4,1,17);R(cx+2,77,6,1,17);
+ // left arm
+ const ax=cx-6;
+ R(ax-1,top+1,4,8,11);R(ax,top+2,2,6,12);R(ax,top+8,2,1,15);R(ax,top+9,2,2,14);
+ // beard
+ for(let j=0;j<14;j++){
+  const y=50+dy+j,w=8-((j*5/13)|0),xs=hx-3+((j*2/13)|0)+Math.round(bs*j/13);
+  R(xs,y,w,1,9);R(xs+(w>>1),y,w-(w>>1),1,8);
+  if(j%3===1)R(xs+1,y,1,1,10);
+  if(rc>=0)R(xs+w-1,y,1,1,rc);
+ }
+ // face
+ R(hx-2,47+dy,6,4,14);R(hx+4,49+dy,1,1,rc>=0?rc:14);
+ const ec=(state===1||state===2)?RAMP[m*4+1]:1;
+ R(hx,48+dy,1,1,ec);R(hx+2,48+dy,1,1,ec);
+ R(hx-3,50+dy,8,1,9);
+ // hat
+ for(let k=0;k<12;k++){const y=44+dy-k,hw=6-((k*4/11)|0),c=hx-((k*k/50)|0);R(c-hw-1,y,2*hw+3,1,11);}
+ const ct=hx-2,Y=dy;
+ R(ct-4,31+Y-1+0,7,3,11);R(ct-4,30+Y,6,3,11);
+ R(ct-8,31+Y,5,3,11);R(ct-9,32+Y,4,4,11);
+ R(hx-8,44+dy,17,3,11);
+ for(let k=0;k<12;k++){const y=44+dy-k,hw=6-((k*4/11)|0),c=hx-((k*k/50)|0);
+  R(c-hw,y,2*hw+1,1,12);R(c+1,y,hw,1,13);if(rc>=0)R(c+hw+1,y,1,1,rc);}
+ R(ct-3,32+Y,5,1,12);R(ct-5,31+Y,5,1,12);R(ct-7,32+Y,3,1,12);R(ct-8,33+Y,2,2,12);
+ R(hx-6,43+dy,13,1,15);R(hx+1,43+dy,2,1,20);
+ R(hx-6,45+dy,13,1,12);R(hx+1,45+dy,6,1,13);R(hx-7,45+dy,1,1,11);R(hx+7,45+dy,1,1,rc>=0?rc:11);
+ R(hx-5,46+dy,11,1,11);
+ // right arm + staff
+ const shx=cx+4,shy=top+3;
+ line(shx,shy,hdx,hdy,11,4,-1,-1);line(shx,shy,hdx,hdy,12,2,0,0);
+ const ox=Math.abs(sinT)>.7?0:1,oy=Math.abs(sinT)>.7?1:0;
+ line(basex,basey,tipx,tipy,17,1,ox,oy);line(basex,basey,tipx,tipy,16,1,0,0);
+ R(hdx-1,hdy-1,4,4,11);R(hdx,hdy,2,2,14);
+ // gem
+ const d=RAMP[m*4+2],c1=RAMP[m*4+1];
+ const fl=(state===1&&((tick*5)%7<3))||(state===2&&st<10);
+ R(gx-1,gy-2,3,5,d);R(gx-2,gy-1,5,3,d);R(gx-1,gy-1,3,3,fl?8:c1);R(gx,gy,1,1,8);
+ R(gx-1,gy-1,1,1,8);
+ if((tick&2)&&rimI>.35){const L=(rimI*5)|0;
+  R(gx-3-L,gy,L,1,c1);R(gx+3,gy,L,1,c1);R(gx,gy-3-L,1,L,c1);R(gx,gy+3,1,L,c1);}
+}
+
+function halo(){
+ if(rimI<.15)return;
+ const r=(3+rimI*10)|0,rr=r*r;
+ for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){
+  const dd=dx*dx+dy*dy;if(dd>rr)continue;
+  if(dd<=(rr>>3))R(gx+dx,gy+dy,1,1,RLO[m]);
+  else if(((gx+dx+gy+dy)&1)===0)R(gx+dx,gy+dy,1,1,dd<(rr>>1)?RLO[m]:3);
+ }
+}
+
+function pillar(){
+ const f=hitT>0;
+ R(109,57,13,3,f?9:7);R(109,59,13,1,5);
+ R(111,60,9,18,f?((hitT&2)?8:9):6);R(111,60,1,18,f?9:5);R(119,60,1,18,f?8:7);
+ let rc=10;if(runeT>0)rc=runeT>40?RAMP[m*4+1]:RAMP[m*4+2];
+ if(runeT>40||hitT>0||true){R(115,63,1,1,rc);R(114,65,3,1,rc);R(115,66,1,3,rc);R(113,69,5,1,rc);R(114,71,1,1,rc);R(116,71,1,1,rc);}
+}
+
+function render(){
+ g=octx;
+ octx.setTransform(1,0,0,1,0,0);
+ octx.drawImage(bgc,0,0);
+ let sx=0,sy=0;
+ if(shakeT>0){const a=shakeT>5?2:1;sx=(shakeT&1)?a:-a;sy=(shakeT&2)?1:0;}
+ octx.setTransform(1,0,0,1,sx,sy);
+ // stars
+ for(let i=0;i<NS;i++){
+  const v=(((tick>>3)+i*5)%7);
+  const c=v===0?3:v===1?10:(i%4===0?8:9);
+  R(starX[i],starY[i],1,1,c);
+  if(i%6===0&&v>=3){R(starX[i]-1,starY[i],1,1,10);R(starX[i]+1,starY[i],1,1,10);R(starX[i],starY[i]-1,1,1,10);R(starX[i],starY[i]+1,1,1,10);}
+ }
+ // clouds
+ let cxp=(((tick/20)|0)+10)%170-30;
+ R(cxp+3,24,10,1,2);R(cxp,25,16,1,2);R(cxp+5,26,9,1,2);
+ cxp=(((tick/14)|0)+90)%170-30;
+ R(cxp+3,44,12,1,3);R(cxp,45,18,1,3);R(cxp+4,46,11,1,3);
+ pillar();
+ halo();
+ wizard();
+ if(pa){
+  R(pxp-2,pyp-1,5,3,RAMP[m*4+2]);R(pxp-1,pyp-2,3,5,RAMP[m*4+2]);
+  R(pxp-1,pyp-1,3,3,RAMP[m*4+1]);R(pxp-1,pyp,3,1,8);R(pxp,pyp-1,1,3,8);
+ }
+ for(let f=0;f<2;f++){
+  if(fT[f]>0){const k=10-fT[f],r=2+k*2;
+   ring(fX[f],fY[f],r,RAMP[m*4+1]);
+   if(r>4)ring(fX[f],fY[f],r-2,RAMP[m*4+2]);
+   if(k<6)circleFill(fX[f],fY[f],6-k,8);
+  }
+ }
+ for(let i=0;i<N;i++){
+  if(pl[i]<=0)continue;
+  const x=(ppx[i]+.5)|0,y=(ppy[i]+.5)|0;
+  if(x<0||y<0||x>=W||y>=H)continue;
+  const f=(pmx[i]-pl[i])/pmx[i];
+  const stg=f<.18?0:f<.6?1:f<.85?2:3;
+  const c=RAMP[pco[i]*4+stg];
+  if(pmo[i]===2&&stg===0)R(x,y,2,2,c);else R(x,y,1,1,c);
+ }
+ octx.setTransform(1,0,0,1,0,0);
+ dctx.imageSmoothingEnabled=false;
+ dctx.drawImage(off,0,0,disp.width,disp.height);
+}
+
+/* ---------- boot ---------- */
+function resize(){
+ const dpr=window.devicePixelRatio||1;
+ const s=Math.max(1,Math.floor(Math.min(innerWidth*dpr/W,innerHeight*dpr/H)));
+ disp.width=W*s;disp.height=H*s;
+ disp.style.width=(W*s/dpr)+'px';disp.style.height=(H*s/dpr)+'px';
+ dctx.imageSmoothingEnabled=false;
+}
+window.addEventListener('resize',resize);
+resize();
+buildBG();
+g=octx;
+setState(0);
+for(let i=0;i<4;i++)hp[i]=cur[i];
+layout();
+const STEP=1000/60;
+let last=0,acc=0;
+function frame(t){
+ requestAnimationFrame(frame);
+ if(!last)last=t;
+ acc+=Math.min(250,t-last);last=t;
+ while(acc>=STEP){update();acc-=STEP;}
+ render();
+}
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

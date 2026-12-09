@@ -1,0 +1,44 @@
+[
+  {
+    "baseId": "tdinh-me-815acb",
+    "title": "남의 로고 대신 우리 로고로",
+    "change": "연출(점 → 선 → 로우폴리 조각 → 앱 아이콘 → 글자 타이핑)은 그대로 두고, 드러나는 로고만 Keyframe으로 바꿨어요.",
+    "result": "examples/logo-reveal.html",
+    "modifiedPrompt": "Create an impressive motion design video of a slow-reveal transition that assembles and eventually reveals the TypingMind logo.\n\n---\n위 프롬프트에서 다음만 바꿔 주세요:\n- 드러나는 로고: TypingMind 대신 \"Keyframe\" 로고. 키프레임 마름모 마크를 같은 방식(점·선 와이어프레임 → 로우폴리 조각)으로 조립하고, 둥근 사각형 아이콘 안에 넣은 뒤 마름모 양옆으로 파란 타임라인 선을 뻗게 하고, 옆에 \"Keyframe\"을 타이핑, 아래 작은 글씨 \"모션그래픽 프롬프트 생성기\"\n- 색: 원본처럼 짙은 남색 배경은 유지, 조각은 파랑~보라(#7C93FF 계열) 그라데이션\n- 길이: 12초, 마지막에 사라졌다가 처음부터 반복\n나머지 연출(움직임, 장면 흐름, 완성도)은 원본 프롬프트를 그대로 따라 주세요. HTML 파일 하나로 만들어 주세요.",
+    "madeWith": "Claude Opus 5.5"
+  },
+  {
+    "baseId": "lukasersil-0ed38e",
+    "title": "포트폴리오 릴을 동아리 소개 영상으로",
+    "change": "장면 흐름은 원본 그대로 두고, 주인공을 \"HUFS MOTION LAB\"으로, 색을 남색·금색·크림색으로 바꿨어요.",
+    "result": "examples/hufs-showreel.html",
+    "modifiedPrompt": "Create a bold, dynamic 15-second motion graphics showreel that feels like the ultimate portfolio piece of an exceptionally talented motion designer. Showcase a wide range of advanced techniques: kinetic typography, smooth transitions, 2D and 3D animation, abstract geometry, fluid simulations, particles, distortion, creative masking, compositing, lighting, depth, and seamless camera movement. Keep the pacing fast, confident, and visually surprising, with every shot transitioning naturally into the next. Make it feel meticulously art-directed rather than like a random collection of effects. Push the creativity, polish, timing, and visual impact as far as possible. This should feel like the opening reel that gets a motion designer hired.\n\n---\n위 프롬프트에서 다음만 바꿔 주세요:\n- 화면 속 문구: \"HUFS MOTION LAB\", 마지막 카드에 \"한국외대 모션 실험실 · 2026\"\n- 색: 원본의 검정·빨강·파랑·노랑 대신 남색(#0B1A3A)·파랑(#3157D0)·금색(#E8B547)·크림색(#F4EFE3)만 사용\n- 영상 길이: 13초. 빛줄기 → 줄무늬 키네틱 타이포 → 도형과 패턴 → 3D 도형 → 유체 → 파티클 소용돌이 → MOTION → 마지막 카드 순서\n나머지 연출(움직임, 장면 흐름, 완성도)은 원본 프롬프트를 그대로 따라 주세요. HTML 파일 하나로 만들어 주세요.",
+    "madeWith": "Claude Opus 5.5"
+  },
+  {
+    "baseId": "dale-vaz-cc612a",
+    "title": "증권 터미널 대신 우리 서비스 대시보드로",
+    "change": "카메라 연출(점 → 빛줄기 → 창 → 차트·픽셀까지 줌 → 우주 → 가로 휴대폰)과 색감은 그대로 두고, 화면 속 내용만 Keyframe 숫자로 바꿨어요.",
+    "result": "examples/dashboard-reveal.html",
+    "modifiedPrompt": "create a self contained aesthetically pleasing, breathtaking animation of the Sahi Trading Terminal. it should start with a single dot on a black screen and then have multiple windows show up on the screen such as Charts, Positons , Option Chain, Watchlist. And zoom into and out at multiple scales. Finally the camera zooms out to make the desktop look like a point in space. And then it zooms back in to reveal a mobile screen in landscape mode with a chart in one half and an option chain in another. The video ends in Sjngle Screen Trading on SAHI\nuse javascript for it. be detailed and accurate. it should be visually stunning\n\n---\n위 프롬프트에서 다음만 바꿔 주세요:\n- 보여 줄 제품: Sahi Trading Terminal 대신 \"Keyframe 터미널\". 원본의 검은 바탕, 가는 격자, 고정폭 숫자, 청록·연어색 캔들, 빛 번짐은 그대로\n- 창 구성: Charts → \"제품 UI · 검색 지수\" 캔들 차트, Watchlist → 관심 카테고리(제품 UI 225, 도형 217, 키네틱 타이포 131 … 실제 개수), Option Chain → 카테고리를 가운데 둔 \"인기 모션 체인\"(복사·찜 | 카테고리 | 고쳐 쓰기·길이), Positions → 최근 만든 프롬프트 기록과 하루 생성 곡선\n- 휴대폰 화면: 왼쪽 차트, 오른쪽 인기 모션 체인, 아래에 \"프롬프트를 복사했어요\" 알림\n- 마지막 문구: 작은 글씨 \"한 화면에서 찾는 모션그래픽\", 큰 글씨 \"Keyframe\"\n- 영상 길이: 16초, 검은 화면으로 사라졌다가 처음의 점부터 반복\n나머지 연출(움직임, 장면 흐름, 완성도)은 원본 프롬프트를 그대로 따라 주세요. HTML 파일 하나로 만들어 주세요.",
+    "madeWith": "Claude Opus 5.5"
+  },
+  {
+    "baseId": "x-2102476258948927543",
+    "title": "픽셀 마법사를 그대로 다시 만들기",
+    "change": "원본 프롬프트를 한 글자도 고치지 않고 Claude Sonnet 5.5에 보내 만든 HTML 애니메이션이에요. 만드는 데 약 5분 걸렸어요.",
+    "result": "examples/pixel-wizard-sonnet.mp4",
+    "same": true,
+    "modifiedPrompt": "Create a single self-contained HTML file that renders an animated pixel art wizard casting a spell, using vanilla JavaScript and Canvas 2D. No external assets, libraries, or network requests.\n\nRENDERING\n- Draw everything to an offscreen canvas at a fixed logical resolution of 128x96, then blit to a fullscreen display canvas scaled by the largest integer factor that fits the window, centered, with imageSmoothingEnabled = false and CSS image-rendering: pixelated.\n- All drawing snaps to integer coordinates on the logical canvas. No sub-pixel positions, anti-aliasing, gradients, or shadowBlur.\n- Fixed palette of ~24 hex colors: deep blues/purples for night sky, warm robe tones, 3-4 bright magic colors. Every pixel comes from this palette.\n\nCHARACTER\n- Build the wizard procedurally from filled rects and pixel runs, ~24x32 logical pixels: pointed hat with a bend, long beard, two-shade robe with darker outline, staff with a gem at the tip.\n- Parameterize the pose (staff angle, arm raise, head tilt, robe sway). Animate parameters smoothly, then quantize to the pixel grid each frame so motion reads at an 8-12 fps pixel animation feel even though the loop runs at 60fps.\n\nANIMATION\n- Looping state machine: IDLE (2-frame bob, beard sway) -> CHARGE (staff raises, gem flickers, sparks spiral inward) -> CAST (bright burst, projectile fires across the scene, 1-2 pixel screen shake) -> RECOVER (settle back). Ease pose parameters between keyframes.\n- Pooled allocation-free particle system: preallocate and reuse. Sparks orbit the gem during CHARGE, explode outward on CAST, each particle stepping its palette index from white to magic color to dark before despawn. Snap particle positions to the grid when drawing.\n- Fixed 60hz timestep update with rAF rendering. Zero object allocation inside the loop.\n\nSCENE\n- Minimal background: dark sky, a few twinkling 1px stars, moon, stone floor line. Character silhouette must read clearly.\n- Subtle 1px rim light on the wizard from the gem, brightening during CHARGE and CAST.\n\nQUALITY BAR\n- Crisp pixels at any window size, seamless loop, stable 60fps, readable silhouette. Should look like a polished 16-bit sprite animation, not vector shapes scaled down.",
+    "madeWith": "Claude Sonnet 5.5"
+  },
+  {
+    "baseId": "prompt-2104114329322704965",
+    "title": "색상환 설명 영상을 그대로 다시 만들기",
+    "change": "원본 프롬프트를 그대로 Claude Sonnet 5.5에 보내 만든 HTML 애니메이션이에요. 여덟 가지 색 조화가 차례로 나와요. 만드는 데 약 3분 걸렸어요.",
+    "result": "examples/color-wheel-sonnet.mp4",
+    "same": true,
+    "modifiedPrompt": "Explain the color wheel in a dynamic ~20-second motion graphics video, same energy as a motion designer's showreel. Use the classic 12-hue artist's wheel and cover eight color harmonies: complementary, split complementary, analogous, triadic, square, compound, monochromatic and shades. The wheel should spin and click into place while the colors get selected, and each harmony should be drawn as its own shape on the wheel. Make it a journey of colors, not a static diagram: every harmony becomes a full-screen world made from its palette, and the camera dives through the center of the wheel into the next one. Use short English captions with the name, the angle and the swatches with hex codes, and sound designed in code, synced to every spin and selection.",
+    "madeWith": "Claude Sonnet 5.5"
+  }
+]

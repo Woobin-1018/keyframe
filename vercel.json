@@ -1,0 +1,19 @@
+{
+  "functions": {
+    "api/search.js": {
+      "includeFiles": "data/search-index.json",
+      "maxDuration": 30
+    },
+    "api/generate.js": {
+      "includeFiles": "data/motions.json",
+      "maxDuration": 60
+    },
+    "api/render.js": {
+      "maxDuration": 300
+    },
+    "api/video.js": {
+      "includeFiles": "data/motions.json",
+      "maxDuration": 60
+    }
+  }
+}

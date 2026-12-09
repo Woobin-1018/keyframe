@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>바로 만들기 시험 · Keyframe</title>
+<link rel="icon" href="/favicon.svg">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; margin: 0; }
+  body { padding: 32px; background: #141416; color: #ececf1; font: 14px/1.6 "Pretendard Variable", Pretendard, system-ui, sans-serif; }
+  h1 { font-size: 22px; letter-spacing: -.03em; }
+  .lead { margin-top: 6px; color: #9a9aa6; }
+  section { margin-top: 36px; }
+  h2 { font-size: 17px; letter-spacing: -.02em; }
+  .meta { margin-top: 2px; font-size: 12.5px; color: #8a8a96; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 14px; }
+  figure { min-width: 0; }
+  figcaption { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 13px; font-weight: 700; color: #b9b9c4; }
+  .frame { position: relative; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #000; }
+  .frame video, .frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; object-fit: contain; }
+  button { height: 28px; padding: 0 10px; border: 1px solid #34343c; border-radius: 8px; background: #1e1e22; color: #ececf1; font: inherit; font-size: 12px; cursor: pointer; }
+  button:hover { background: #2a2a30; }
+  @media (max-width: 800px) { body { padding: 16px; } .pair { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+  <h1>바로 만들기 시험 — Claude Sonnet 5.5</h1>
+  <p class="lead">같은 원본 프롬프트로 만든 결과예요. 왼쪽은 원본 영상, 오른쪽은 이 사이트 안에서 만든 HTML 애니메이션이에요.</p>
+  <div id="list"></div>
+<script>
+  const PAIRS = [
+    { id: 'x-2102476258948927543', title: '보름달 아래 픽셀 마법사의 주문 시전', ratio: '1080 / 890' },
+    { id: 'prompt-2104114329322704965', title: '색상환이 회전하며 여덟 가지 색상 조화 보여주기', ratio: '16 / 9' },
+  ];
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  Promise.all([
+    fetch('/data/motions.json').then((r) => r.json()),
+    fetch('/renders/log.json').then((r) => r.json()).catch(() => []),
+  ]).then(([motions, log]) => {
+    document.getElementById('list').innerHTML = PAIRS.map((p) => {
+      const m = motions.find((x) => x.id === p.id);
+      const row = log.find((x) => x.id === p.id);
+      const video = /video\.twimg\.com/.test(m.video) ? `/api/video?u=${encodeURIComponent(m.video)}` : m.video;
+      return `<section>
+        <h2>${esc(p.title)}</h2>
+        <p class="meta">${row ? `만드는 데 ${row.secs}초 · 출력 ${row.out.toLocaleString()}토큰 · 약 $${row.dollars}` : '아직 만드는 중'}</p>
+        <div class="pair">
+          <figure><figcaption>원본 영상</figcaption>
+            <div class="frame" style="aspect-ratio:${p.ratio}"><video src="${esc(video)}" autoplay muted loop playsinline controls></video></div></figure>
+          <figure><figcaption>Sonnet 5.5로 만든 것 <button data-reload="${esc(p.id)}">처음부터</button></figcaption>
+            <div class="frame" style="aspect-ratio:${p.ratio}"><iframe id="f-${esc(p.id)}" data-src="/renders/${esc(p.id)}.html" sandbox="allow-scripts" title="${esc(p.title)}"></iframe></div></figure>
+        </div>
+      </section>`;
+    }).join('');
+    // 만든 HTML은 글로 받아 srcdoc으로 넣는다. sandbox="allow-scripts"만 줘서 이 사이트의 쿠키·저장소에는 닿지 못한다.
+    document.querySelectorAll('iframe[data-src]').forEach(async (f) => {
+      f.dataset.html = await fetch(f.dataset.src).then((r) => (r.ok ? r.text() : '<p style="color:#888;font:14px sans-serif">아직 없어요</p>'));
+      f.srcdoc = f.dataset.html;
+    });
+  });
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-reload]');
+    if (b) { const f = document.getElementById(`f-${b.dataset.reload}`); f.srcdoc = ''; requestAnimationFrame(() => { f.srcdoc = f.dataset.html; }); }
+  });
+</script>
+</body>
+</html>

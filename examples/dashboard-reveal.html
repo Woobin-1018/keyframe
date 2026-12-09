@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Keyframe 터미널 등장 (수정본)</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  body { display: grid; place-items: center; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+// 수정한 프롬프트로 만든 결과: 검은 화면의 점 하나 → 빛줄기 → 'Keyframe 터미널' 창이 열리고,
+// 차트 → 가격표 → 화면 픽셀까지 들어갔다가 랭킹 표·생성 그래프를 지나 우주 속 점이 된다.
+// 다른 별로 날아가 가로 휴대폰 화면이 드러나고 "한 화면에서 찾는 모션그래픽 · Keyframe"로 끝나는 16초 반복 영상.
+const C = document.getElementById('c'), X = C.getContext('2d');
+const W = 1920, H = 1080, D = 16;
+const MONO = '"JetBrains Mono", "SF Mono", "Cascadia Mono", Consolas, ui-monospace, monospace';
+const SANS = '"Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+const UP = '#2ad7a8', DN = '#ff7a72', MA = '#b7a5ff', AC = '#7c93ff';
+const T1 = '#e8ecf1', T2 = '#98a1ab', T3 = '#5b646e', LINE = 'rgba(255,255,255,.07)', PANEL = '#07090c';
+
+function fit() {
+  const s = Math.min(innerWidth / W, innerHeight / H);
+  C.style.width = W * s + 'px';
+  C.style.height = H * s + 'px';
+}
+addEventListener('resize', fit); fit();
+
+const cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const p = (t, a, b) => cl((t - a) / (b - a));
+const lerp = (a, b, k) => a + (b - a) * k;
+const eo = (k) => 1 - Math.pow(1 - k, 3);
+const eio = (k) => (k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
+const fmt = (n, d = 2) => n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+function rng(seed) {
+  return () => {
+    seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// ---------- 데이터: 실제 Keyframe 카테고리 수(877개 중, 많은 순) ----------
+const CATS = [
+  ['제품 UI', 225, 3.40], ['도형', 217, 2.12], ['키네틱 타이포', 131, -0.84], ['3D', 125, 1.05],
+  ['단편 영상', 114, 4.71], ['파티클', 108, -1.32], ['도표', 97, 0.66], ['음악', 76, -2.05],
+  ['차트', 52, 1.88], ['캐릭터', 28, -0.47], ['휴대폰', 23, 0.92],
+];
+const LOG = [
+  ['14:02:08', '로고가 조각으로 모이는 인트로', '12s'], ['14:01:51', '매출 막대그래프 10초', '10s'],
+  ['14:01:37', '카페 신메뉴 세로 영상', '9s'], ['14:01:12', '음악에 맞춰 튀는 글자', '8s'],
+  ['14:00:58', '앱 화면 전환 소개', '14s'], ['14:00:31', '동아리 소개 릴', '13s'],
+  ['14:00:09', '숫자가 올라가는 대시보드', '11s'],
+];
+const N = 58, LAST = 1284;
+const candles = (() => {
+  const r = rng(7); const a = []; let v = 1192;
+  for (let i = 0; i < N; i++) {
+    const o = v, c = o + (r() - .45) * 15;
+    a.push({ o, c, h: Math.max(o, c) + r() * 7, l: Math.min(o, c) - r() * 7 });
+    v = c;
+  }
+  const fix = LAST - a[N - 1].c;
+  a.forEach((k, i) => { const d = fix * i / (N - 1); k.o += d; k.c += d; k.h += d; k.l += d; });
+  return a;
+})();
+const LO = Math.floor((Math.min(...candles.map((k) => k.l)) - 8) / 20) * 20;
+const HI = Math.ceil((Math.max(...candles.map((k) => k.h)) + 8) / 20) * 20;
+const MAV = candles.map((_, i) => {
+  const s = candles.slice(Math.max(0, i - 8), i + 1);
+  return s.reduce((a, k) => a + k.c, 0) / s.length;
+});
+const CURVE = (() => {
+  const r = rng(11); const a = [];
+  for (let i = 0; i < 40; i++) a.push(30 + 70 * Math.pow(i / 39, 1.6) + Math.sin(i * .7) * 6 + r() * 8);
+  return a;
+})();
+const STARS = (() => {
+  const r = rng(3); const a = [];
+  for (let i = 0; i < 1400; i++) {
+    const d = .25 + r() * .75;
+    a.push({ x: (r() * 2 - 1) * 330000 / d, y: (r() * 2 - 1) * 190000 / d, d, b: .3 + r() * .7, tw: r() * 6 });
+  }
+  return a;
+})();
+
+// ---------- 그리기 도구 (g = 지금 그리는 캔버스) ----------
+let g = X;
+function text(s, x, y, size, color, weight = 500, align = 'left', font = SANS, base = 'middle') {
+  g.font = `${weight} ${size}px ${font}`;
+  g.fillStyle = color; g.textAlign = align; g.textBaseline = base;
+  g.fillText(s, x, y);
+}
+function rr(x, y, w, h, r) {
+  g.beginPath(); g.roundRect(x, y, w, h, r);
+}
+function panel(x, y, w, h, title, sub) {
+  rr(x, y, w, h, 8); g.fillStyle = PANEL; g.fill();
+  g.strokeStyle = LINE; g.lineWidth = 1; g.stroke();
+  if (title) text(title, x + 16, y + 22, 14, T2, 600);
+  if (sub) text(sub, x + w - 16, y + 22, 12, T3, 500, 'right', MONO);
+}
+
+// 캔들 차트
+function chartGeom(x, y, w, h, big) {
+  const left = x + 16, right = x + w - (big ? 86 : 70), top = y + (big ? 96 : 64), bottom = y + h - 30;
+  return { left, right, top, bottom, py: (v) => bottom - (v - LO) / (HI - LO) * (bottom - top) };
+}
+function drawChart(x, y, w, h, t, rev, big = true) {
+  const G = chartGeom(x, y, w, h, big);
+  panel(x, y, w, h, '제품 UI · 검색 지수', big ? 'MWX · 1D' : '');
+  const live = Math.sin(t * 5) * 1.2 * (1 - p(t, 4.3, 4.6));
+  const last = LAST + live;
+  // 머리말 숫자
+  text(fmt(last), x + 16, y + (big ? 62 : 48), big ? 30 : 22, T1, 700, 'left', MONO);
+  g.font = `700 ${big ? 30 : 22}px ${MONO}`;
+  const nw = g.measureText(fmt(last)).width;
+  text('+42.18 (+3.40%)', x + 28 + nw, y + (big ? 64 : 50), big ? 15 : 12, UP, 600, 'left', MONO);
+  if (big) {
+    const tf = ['1분', '5분', '1시간', '1일', '1주'];
+    tf.forEach((s, i) => {
+      const bx = x + w - 300 + i * 56;
+      if (i === 3) { rr(bx - 4, y + 48, 48, 26, 6); g.fillStyle = 'rgba(124,147,255,.16)'; g.fill(); }
+      text(s, bx + 20, y + 61, 13, i === 3 ? AC : T3, 600, 'center');
+    });
+  }
+  // 눈금
+  g.lineWidth = 1;
+  for (let v = LO; v <= HI; v += 20) {
+    const yy = G.py(v);
+    g.strokeStyle = LINE; g.beginPath(); g.moveTo(G.left, yy); g.lineTo(G.right, yy); g.stroke();
+    const near = Math.abs(yy - G.py(last)) < (big ? 16 : 13);
+    if (!near && (big || (v / 20) % 2 === 0)) text(fmt(v), G.right + 10, yy, big ? 12 : 11, T3, 500, 'left', MONO);
+  }
+  const step = (G.right - G.left) / N;
+  for (let i = 4; i < N; i += 12) {
+    const xx = G.left + (i + .5) * step;
+    g.strokeStyle = LINE; g.beginPath(); g.moveTo(xx, G.top); g.lineTo(xx, G.bottom); g.stroke();
+    if (big) text(`${String(9 + i / 12 | 0).padStart(2, '0')}:00`, xx, G.bottom + 16, 11, T3, 500, 'center', MONO);
+  }
+  // 캔들
+  const shown = rev * N;
+  g.save(); g.beginPath(); g.rect(G.left, G.top - 10, G.right - G.left, G.bottom - G.top + 20); g.clip();
+  for (let i = 0; i < N; i++) {
+    const a = cl(shown - i); if (a <= 0) break;
+    const k = candles[i], c = i === N - 1 ? last : k.c;
+    const up = c >= k.o, col = up ? UP : DN;
+    const cx = G.left + (i + .5) * step, bw = Math.max(2, step * .58);
+    const mid = (k.o + c) / 2, grow = eo(a);
+    g.globalAlpha = a;
+    g.strokeStyle = col; g.lineWidth = Math.max(1, step * .1);
+    g.beginPath(); g.moveTo(cx, G.py(lerp(mid, k.h, grow))); g.lineTo(cx, G.py(lerp(mid, k.l, grow))); g.stroke();
+    const y1 = G.py(lerp(mid, Math.max(k.o, c), grow)), y2 = G.py(lerp(mid, Math.min(k.o, c), grow));
+    g.fillStyle = col; g.fillRect(cx - bw / 2, y1, bw, Math.max(1.2, y2 - y1));
+  }
+  g.globalAlpha = 1;
+  // 이동평균선
+  const mN = Math.floor(shown);
+  if (mN > 1) {
+    g.strokeStyle = MA; g.lineWidth = big ? 1.8 : 1.4;
+    g.beginPath();
+    for (let i = 0; i < Math.min(N, mN); i++) {
+      const xx = G.left + (i + .5) * step, yy = G.py(MAV[i]);
+      i ? g.lineTo(xx, yy) : g.moveTo(xx, yy);
+    }
+    g.stroke();
+  }
+  g.restore();
+  // 지금 가격표
+  const ta = p(rev, .92, 1);
+  if (ta > 0) {
+    const ty = G.py(last);
+    g.globalAlpha = ta;
+    g.setLineDash([4, 4]); g.strokeStyle = 'rgba(42,215,168,.55)'; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(G.left, ty); g.lineTo(G.right, ty); g.stroke(); g.setLineDash([]);
+    const tw = big ? 80 : 66, th = big ? 22 : 18;
+    g.shadowColor = 'rgba(42,215,168,.9)'; g.shadowBlur = 18;
+    rr(G.right + 4, ty - th / 2, tw, th, 4); g.fillStyle = UP; g.fill();
+    g.shadowBlur = 0;
+    text(fmt(last), G.right + 4 + tw / 2, ty + .5, big ? 13 : 11, '#03140e', 700, 'center', MONO);
+    g.globalAlpha = 1;
+  }
+  return G;
+}
+
+// 관심 카테고리 목록 (왼쪽)
+function drawWatch(x, y, w, h, t, rev) {
+  panel(x, y, w, h, '관심 카테고리', '877');
+  const rh = 52;
+  CATS.forEach(([name, n, ch], i) => {
+    const a = p(rev * 12 - i, 0, 1); if (a <= 0) return;
+    const ry = y + 48 + i * rh;
+    g.globalAlpha = a;
+    if (i === 0) {
+      g.fillStyle = 'rgba(124,147,255,.08)'; g.fillRect(x + 1, ry, w - 2, rh);
+      g.fillStyle = AC; g.fillRect(x + 1, ry, 3, rh);
+    }
+    text(name, x + 16 + (1 - a) * 10, ry + 18, 14, T1, 600);
+    text(`${n}개`, x + 16, ry + 37, 12, T3, 500, 'left', MONO);
+    text(`${n}.00`, x + w - 16, ry + 18, 13, T1, 600, 'right', MONO);
+    text(`${ch > 0 ? '+' : ''}${ch.toFixed(2)}%`, x + w - 16, ry + 37, 12, ch > 0 ? UP : DN, 600, 'right', MONO);
+    // 작은 선
+    g.strokeStyle = ch > 0 ? UP : DN; g.lineWidth = 1.2; g.beginPath();
+    for (let j = 0; j < 14; j++) {
+      const xx = x + 92 + j * 6, yy = ry + 30 - Math.sin(j * .9 + i) * 4 - (ch > 0 ? j : -j) * .5;
+      j ? g.lineTo(xx, yy) : g.moveTo(xx, yy);
+    }
+    g.stroke();
+    g.strokeStyle = LINE; g.beginPath(); g.moveTo(x + 12, ry + rh); g.lineTo(x + w - 12, ry + rh); g.stroke();
+  });
+  g.globalAlpha = 1;
+}
+
+// 인기 모션 체인 (옵션 체인처럼 가운데에 카테고리)
+function drawChain(x, y, w, h, t, rev, rows = 11, log = true) {
+  panel(x, y, w, h, '인기 모션 체인', 'LIVE');
+  const mid = x + w / 2, rh = 32, top = y + 72;
+  text('복사', x + 22, y + 54, 11, T3, 600, 'left', MONO);
+  text('찜', mid - 70, y + 54, 11, T3, 600, 'right', MONO);
+  text('카테고리', mid, y + 54, 11, T3, 600, 'center');
+  text('고쳐 쓰기', mid + 70, y + 54, 11, T3, 600, 'left');
+  text('길이', x + w - 22, y + 54, 11, T3, 600, 'right', MONO);
+  for (let i = 0; i < rows; i++) {
+    const a = p(rev * (rows + 2) - i, 0, 1); if (a <= 0) break;
+    const [name, n] = CATS[i], ry = top + i * rh, cy = ry + rh / 2;
+    const copy = n * 21 + ((i * 37) % 19), fav = n * 3 + i, edit = n * 9 + ((i * 13) % 7);
+    g.globalAlpha = a;
+    // 양쪽 막대
+    g.fillStyle = 'rgba(42,215,168,.11)'; g.fillRect(x + 12, ry + 4, (mid - 66 - x - 12) * (copy / 2400) * eo(a), rh - 8);
+    g.fillStyle = 'rgba(255,122,114,.10)';
+    const rw = (x + w - 12 - (mid + 66)) * (edit / 1050) * eo(a);
+    g.fillRect(x + w - 12 - rw, ry + 4, rw, rh - 8);
+    text(fmt(copy, 0), x + 22, cy, 13, UP, 600, 'left', MONO);
+    text(String(fav), mid - 70, cy, 13, T2, 500, 'right', MONO);
+    const sel = i === 0;
+    rr(mid - 56, ry + 5, 112, rh - 10, 11);
+    g.fillStyle = sel ? AC : 'rgba(255,255,255,.05)'; g.fill();
+    if (sel) { g.shadowColor = AC; g.shadowBlur = 16; g.fill(); g.shadowBlur = 0; }
+    text(name, mid, cy + .5, 12, sel ? '#0a0f24' : T2, 700, 'center');
+    text(fmt(edit, 0), mid + 70, cy, 13, DN, 600, 'left', MONO);
+    text(`${8 + (i * 7) % 8}.${(i * 3) % 10}s`, x + w - 22, cy, 13, T2, 500, 'right', MONO);
+  }
+  g.globalAlpha = 1;
+  if (!log) return;
+  const ly = top + rows * rh + 24;
+  g.strokeStyle = LINE; g.beginPath(); g.moveTo(x + 12, ly - 10); g.lineTo(x + w - 12, ly - 10); g.stroke();
+  text('최근 만든 프롬프트', x + 16, ly + 12, 14, T2, 600);
+  LOG.forEach(([tm, req, len], i) => {
+    const a = p(rev * 9 - i - 1.5, 0, 1); if (a <= 0) return;
+    const yy = ly + 46 + i * 30;
+    g.globalAlpha = a;
+    text(tm, x + 16, yy, 12, T3, 500, 'left', MONO);
+    const s = req.slice(0, Math.ceil(req.length * a));
+    text(s, x + 96, yy, 13, T1, 500);
+    text(len, x + w - 46, yy, 12, T2, 500, 'right', MONO);
+    text('✓', x + w - 18, yy, 13, UP, 700, 'right');
+  });
+  g.globalAlpha = 1;
+}
+
+// 하루 생성 곡선 (아래)
+function drawCurve(x, y, w, h, t, rev) {
+  panel(x, y, w, h, '하루 프롬프트 생성', '24H');
+  text('128회', x + 16, y + 58, 26, T1, 700, 'left', MONO);
+  text('+18.6%', x + 112, y + 60, 14, UP, 600, 'left', MONO);
+  const L = x + 16, R = x + w - 60, T = y + 88, B = y + h - 26;
+  const px = (i) => L + i / (CURVE.length - 1) * (R - L), py = (v) => B - v / 110 * (B - T);
+  g.lineWidth = 1;
+  [0, 50, 100].forEach((v) => {
+    g.strokeStyle = LINE; g.beginPath(); g.moveTo(L, py(v)); g.lineTo(R, py(v)); g.stroke();
+    text(String(v), R + 12, py(v), 11, T3, 500, 'left', MONO);
+  });
+  g.setLineDash([5, 5]); g.strokeStyle = 'rgba(255,255,255,.18)';
+  g.beginPath(); g.moveTo(L, py(60)); g.lineTo(R, py(60)); g.stroke(); g.setLineDash([]);
+  const n = (CURVE.length - 1) * eio(rev);
+  if (n <= 0) return;
+  const pts = [];
+  for (let i = 0; i <= Math.floor(n); i++) pts.push([px(i), py(CURVE[i])]);
+  const fi = Math.floor(n), fr = n - fi;
+  if (fi < CURVE.length - 1) pts.push([px(fi + fr), py(lerp(CURVE[fi], CURVE[fi + 1], fr))]);
+  const grd = g.createLinearGradient(0, T, 0, B);
+  grd.addColorStop(0, 'rgba(42,215,168,.32)'); grd.addColorStop(1, 'rgba(42,215,168,0)');
+  g.beginPath(); g.moveTo(pts[0][0], B); pts.forEach(([a, b]) => g.lineTo(a, b)); g.lineTo(pts[pts.length - 1][0], B);
+  g.fillStyle = grd; g.fill();
+  g.beginPath(); pts.forEach(([a, b], i) => (i ? g.lineTo(a, b) : g.moveTo(a, b)));
+  g.strokeStyle = UP; g.lineWidth = 2.2; g.shadowColor = 'rgba(42,215,168,.8)'; g.shadowBlur = 12; g.stroke(); g.shadowBlur = 0;
+  const [ex, ey] = pts[pts.length - 1];
+  g.fillStyle = '#fff'; g.beginPath(); g.arc(ex, ey, 4, 0, Math.PI * 2); g.fill();
+}
+
+// ---------- 데스크톱 창 (월드 좌표, 가운데 0,0, 1600×900) ----------
+const WIN = { x: -800, y: -450, w: 1600, h: 900 };
+const R_WATCH = [-790, -404, 222, 846], R_CHART = [-560, -404, 912, 520], R_CURVE = [-560, 124, 912, 318], R_CHAIN = [360, -404, 430, 846];
+const TAG = (() => { const G = chartGeom(...R_CHART, true); return { x: G.right + 30, y: G.py(LAST) }; })();
+
+function drawWindow(t, open) {
+  const { x, y, w, h } = WIN;
+  if (open.h < .02) {
+    // 빛줄기
+    const lw = w * open.w;
+    const grd = g.createLinearGradient(-lw / 2, 0, lw / 2, 0);
+    grd.addColorStop(0, 'rgba(124,147,255,0)'); grd.addColorStop(.5, 'rgba(235,242,255,1)'); grd.addColorStop(1, 'rgba(124,147,255,0)');
+    g.shadowColor = 'rgba(140,170,255,1)'; g.shadowBlur = 30;
+    g.fillStyle = grd; g.fillRect(-lw / 2, -1.5, lw, 3);
+    g.shadowBlur = 0;
+    return;
+  }
+  const hh = h * open.h;
+  g.save();
+  rr(x, -hh / 2, w, hh, 14); g.fillStyle = '#030405'; g.fill();
+  g.shadowColor = `rgba(124,147,255,${.55 * (1 - open.c)})`; g.shadowBlur = 50;
+  g.strokeStyle = `rgba(200,215,255,${.25 + .5 * (1 - open.c)})`; g.lineWidth = 1.5; g.stroke();
+  g.shadowBlur = 0;
+  g.clip();
+  g.translate(0, (hh - h) / 2 * 0);
+  // 제목 줄
+  const ca = open.c;
+  g.globalAlpha = ca;
+  ['#ff5f57', '#febc2e', '#28c840'].forEach((c, i) => { g.fillStyle = c; g.globalAlpha = ca * .8; g.beginPath(); g.arc(x + 24 + i * 20, y + 22, 6, 0, Math.PI * 2); g.fill(); });
+  g.globalAlpha = ca;
+  ['차트', '랭킹', '카테고리', '보관함'].forEach((s, i) => {
+    const bx = x + 110 + i * 92;
+    if (i === 0) { rr(bx - 6, y + 9, 76, 26, 6); g.fillStyle = 'rgba(255,255,255,.07)'; g.fill(); }
+    text(s, bx + 32, y + 22, 13, i === 0 ? T1 : T3, 600, 'center');
+  });
+  text('Keyframe 터미널', 0, y + 22, 13, T2, 600, 'center');
+  g.fillStyle = UP; g.beginPath(); g.arc(x + w - 150, y + 22, 4, 0, Math.PI * 2); g.fill();
+  text('LIVE', x + w - 138, y + 22, 12, UP, 700, 'left', MONO);
+  text(`14:02:${String(8 + Math.floor(t) % 50).padStart(2, '0')}`, x + w - 18, y + 22, 12, T2, 500, 'right', MONO);
+  g.strokeStyle = LINE; g.beginPath(); g.moveTo(x, y + 44); g.lineTo(x + w, y + 44); g.stroke();
+  // 판들: 하나씩 떠오른다
+  const sub = (a, b) => p(t, a, b);
+  const slide = (k) => (1 - eo(k)) * 18;
+  [[R_WATCH, 2.45, (k) => drawWatch(...R_WATCH, t, k)],
+   [R_CHART, 2.6, (k) => drawChart(...R_CHART, t, k, true)],
+   [R_CHAIN, 2.8, (k) => drawChain(...R_CHAIN, t, k)],
+   [R_CURVE, 3.0, (k) => drawCurve(...R_CURVE, t, k)]].forEach(([r, st, fn]) => {
+    const k = sub(st, st + .4); if (k <= 0) return;
+    g.save(); g.globalAlpha = ca * eo(k); g.translate(0, slide(k));
+    fn(sub(st + .15, st + 1.5));
+    g.restore();
+  });
+  g.restore();
+}
+
+// ---------- 가로 휴대폰 ----------
+const PH = { x: 64000, y: -26000, w: 1100, h: 520 };
+function drawPhone(t) {
+  const { x: cx, y: cy, w, h } = PH;
+  const x = cx - w / 2, y = cy - h / 2;
+  g.save();
+  g.shadowColor = 'rgba(124,147,255,.35)'; g.shadowBlur = 60;
+  rr(x, y, w, h, 74); g.fillStyle = '#0c0d10'; g.fill(); g.shadowBlur = 0;
+  g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = 2; g.stroke();
+  rr(x + 6, y + 6, w - 12, h - 12, 68); g.strokeStyle = 'rgba(255,255,255,.06)'; g.stroke();
+  const sx = x + 22, sy = y + 22, sw = w - 44, sh = h - 44;
+  rr(sx, sy, sw, sh, 54); g.fillStyle = '#030405'; g.fill(); g.clip();
+  const rev = p(t, 12.6, 13.6);
+  text('9:41', sx + 70, sy + 22, 13, T1, 700, 'left', MONO);
+  text('Keyframe', sx + sw / 2, sy + 22, 13, T2, 600, 'center');
+  text('LIVE', sx + sw - 70, sy + 22, 12, UP, 700, 'right', MONO);
+  drawChart(sx + 54, sy + 40, 560, sh - 56, t, rev, false);
+  drawChain(sx + 624, sy + 40, sw - 54 - 624 + 0, sh - 56, t, rev, 11, false);
+  // 복사 알림
+  const ta = eo(p(t, 13.35, 13.7)) * (1 - p(t, 14.9, 15.2));
+  if (ta > 0) {
+    const tw = 330, th = 46, tx = sx + sw / 2 - tw / 2, ty = sy + sh - 70 + (1 - ta) * 30;
+    g.globalAlpha = ta;
+    g.shadowColor = 'rgba(42,215,168,.6)'; g.shadowBlur = 24;
+    rr(tx, ty, tw, th, 23); g.fillStyle = '#0d2b23'; g.fill(); g.shadowBlur = 0;
+    g.strokeStyle = UP; g.lineWidth = 1.2; g.stroke();
+    text('✓  프롬프트를 복사했어요', tx + tw / 2, ty + th / 2, 15, T1, 600, 'center');
+    g.globalAlpha = 1;
+  }
+  g.restore();
+  // 카메라 구멍
+  g.fillStyle = '#000'; g.beginPath(); g.arc(x + 40, cy, 7, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = 'rgba(255,255,255,.12)'; g.lineWidth = 1.5; g.stroke();
+}
+
+// ---------- 카메라: [시각, x, y, 배율] — 배율은 로그로, 위치는 한 점을 붙잡고 줌 ----------
+const K = [
+  [0, 0, 0, .82], [2.8, 0, 0, .82], [4.6, -30, -20, .9],
+  [5.8, TAG.x - 70, TAG.y, 3.0], [6.4, TAG.x - 40, TAG.y, 3.6],
+  [7.25, TAG.x - 9, TAG.y, 60], [7.75, TAG.x - 8, TAG.y, 66],
+  [8.55, 576, -230, 2.3], [9.2, 576, -150, 2.4],
+  [9.9, -104, 285, 2.0], [10.35, -96, 285, 2.1],
+  [11.6, 0, 0, .0045], [12.0, 0, 0, .004],
+  [13.3, PH.x, PH.y, 1.0], [14.0, PH.x, PH.y, 1.02],
+  [14.8, PH.x, PH.y + 270, .52], [16, PH.x, PH.y + 270, .52],
+];
+function camAt(t) {
+  let i = 0;
+  while (i < K.length - 2 && t > K[i + 1][0]) i++;
+  const [t0, x0, y0, s0] = K[i], [t1, x1, y1, s1] = K[i + 1];
+  const k = eio(p(t, t0, t1));
+  const s = Math.exp(lerp(Math.log(s0), Math.log(s1), k));
+  const w = Math.abs(Math.log(s1 / s0)) < 1e-3 ? 1 - k : (1 / s - 1 / s1) / (1 / s0 - 1 / s1);
+  return { x: x1 + (x0 - x1) * w, y: y1 + (y0 - y1) * w, s };
+}
+const toScreen = (cam, wx, wy) => [W / 2 + (wx - cam.x) * cam.s, H / 2 + (wy - cam.y) * cam.s];
+
+function glowDot(sx, sy, r, a) {
+  const grd = X.createRadialGradient(sx, sy, 0, sx, sy, r);
+  grd.addColorStop(0, `rgba(255,255,255,${a})`);
+  grd.addColorStop(.12, `rgba(200,215,255,${a * .9})`);
+  grd.addColorStop(.4, `rgba(124,147,255,${a * .25})`);
+  grd.addColorStop(1, 'rgba(124,147,255,0)');
+  X.fillStyle = grd; X.beginPath(); X.arc(sx, sy, r, 0, Math.PI * 2); X.fill();
+}
+
+// 화면 픽셀까지 들어갔을 때: 작은 캔버스에 같은 장면을 1배로 그려 RGB 부분 화소로 키운다
+const PW = 128, PHh = 72, CW = 7, CH = 6;
+const PC = document.createElement('canvas'); PC.width = PW; PC.height = PHh;
+const PX = PC.getContext('2d');
+const SP = document.createElement('canvas'); SP.width = PW * CW; SP.height = PHh * CH;
+const SX = SP.getContext('2d');
+// 부분 화소 무늬(빨강·초록·파랑 막대 + 검은 틈)를 한 번만 만들어 두고 곱한다
+const MASK = (() => {
+  const m = document.createElement('canvas'); m.width = SP.width; m.height = SP.height;
+  const mx = m.getContext('2d'), id = mx.createImageData(m.width, m.height), d = id.data;
+  for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) {
+    const q = (y * m.width + x) * 4, xx = x % CW, yy = y % CH, ch = xx >> 1;
+    const gap = xx === CW - 1 || yy === CH - 1;
+    d[q] = !gap && ch === 0 ? 255 : 0; d[q + 1] = !gap && ch === 1 ? 255 : 0; d[q + 2] = !gap && ch === 2 ? 255 : 0; d[q + 3] = 255;
+  }
+  mx.putImageData(id, 0, 0);
+  return m;
+})();
+function pixels(t, cam, a) {
+  PX.setTransform(1, 0, 0, 1, 0, 0); PX.fillStyle = '#000'; PX.fillRect(0, 0, PW, PHh);
+  PX.setTransform(1, 0, 0, 1, PW / 2 - cam.x, PHh / 2 - cam.y);
+  g = PX; drawWindow(t, { w: 1, h: 1, c: 1 }); g = X;
+  SX.globalCompositeOperation = 'copy'; SX.imageSmoothingEnabled = false;
+  SX.drawImage(PC, 0, 0, SP.width, SP.height);
+  SX.globalCompositeOperation = 'multiply'; SX.drawImage(MASK, 0, 0);
+  SX.globalCompositeOperation = 'lighter'; SX.globalAlpha = .3; SX.drawImage(SP, 0, 0); SX.globalAlpha = 1;
+  X.save();
+  X.globalAlpha = a; X.imageSmoothingEnabled = false;
+  const sz = cam.s;
+  X.drawImage(SP, W / 2 - PW / 2 * sz, H / 2 - PHh / 2 * sz, PW * sz, PHh * sz);
+  // 빛 번짐: 작은 원본을 부드럽게 키워 더한다
+  X.globalCompositeOperation = 'lighter'; X.globalAlpha = a * .22; X.imageSmoothingEnabled = true;
+  X.drawImage(PC, W / 2 - PW / 2 * sz, H / 2 - PHh / 2 * sz, PW * sz, PHh * sz);
+  X.restore();
+}
+
+function seek(t) {
+  X.setTransform(1, 0, 0, 1, 0, 0);
+  X.globalAlpha = 1; X.globalCompositeOperation = 'source-over'; X.filter = 'none';
+  X.fillStyle = '#000'; X.fillRect(0, 0, W, H);
+  const cam = camAt(t);
+  const ls = Math.log(cam.s);
+
+  // 별: 충분히 멀어졌을 때만
+  const starA = 1 - p(ls, Math.log(.012), Math.log(.12));
+  if (starA > 0) {
+    for (const s of STARS) {
+      const sx = W / 2 + (s.x - cam.x) * cam.s * s.d, sy = H / 2 + (s.y - cam.y) * cam.s * s.d;
+      if (sx < -4 || sx > W + 4 || sy < -4 || sy > H + 4) continue;
+      X.globalAlpha = starA * s.b * (.7 + .3 * Math.sin(t * 2 + s.tw));
+      X.fillStyle = s.d > .8 ? '#ffffff' : '#b9c6ff';
+      const r = 1 + s.d * 2.2;
+      X.fillRect(sx - r / 2, sy - r / 2, r, r);
+    }
+    X.globalAlpha = 1;
+  }
+
+  // 데스크톱 창
+  const winPx = WIN.w * cam.s;
+  const pxA = p(ls, Math.log(16), Math.log(42));
+  if (winPx > 6) {
+    const open = { w: eo(p(t, .95, 1.75)), h: eio(p(t, 1.75, 2.45)), c: p(t, 2.25, 2.7) };
+    if (t < 1.0) open.w = 0;
+    X.setTransform(cam.s, 0, 0, cam.s, W / 2 - cam.x * cam.s, H / 2 - cam.y * cam.s);
+    X.globalAlpha = p(winPx, 6, 40) * (1 - pxA * .9);
+    g = X; if (open.w > 0) drawWindow(t, open);
+    X.setTransform(1, 0, 0, 1, 0, 0); X.globalAlpha = 1;
+  }
+  // 처음의 점
+  const dotA = p(t, .2, .7) * (1 - p(t, 1.05, 1.35));
+  if (dotA > 0) {
+    const pulse = 1 + Math.sin(t * 7) * .08;
+    glowDot(W / 2, H / 2, 70 * pulse, dotA);
+    X.fillStyle = `rgba(255,255,255,${dotA})`; X.beginPath(); X.arc(W / 2, H / 2, 5 * pulse, 0, Math.PI * 2); X.fill();
+  }
+  // 멀어진 창 = 빛나는 점
+  if (winPx < 60 && t > 9) {
+    const [sx, sy] = toScreen(cam, 0, 0);
+    glowDot(sx, sy, 46, 1 - p(winPx, 14, 60));
+  }
+
+  // 픽셀
+  if (pxA > 0) pixels(t, cam, pxA);
+
+  // 휴대폰
+  if (t > 11.3) {
+    const phPx = PH.w * cam.s;
+    const [sx, sy] = toScreen(cam, PH.x, PH.y);
+    if (phPx < 80) glowDot(sx, sy, 40, p(t, 11.4, 11.9) * (1 - p(phPx, 20, 80)));
+    if (phPx > 8) {
+      X.setTransform(cam.s, 0, 0, cam.s, W / 2 - cam.x * cam.s, H / 2 - cam.y * cam.s);
+      X.globalAlpha = p(phPx, 8, 60);
+      g = X; drawPhone(t);
+      X.setTransform(1, 0, 0, 1, 0, 0); X.globalAlpha = 1;
+    }
+  }
+
+  // 마지막 문구
+  const ea = eo(p(t, 14.35, 15.0));
+  if (ea > 0) {
+    g = X;
+    X.globalAlpha = ea;
+    text('한 화면에서 찾는 모션그래픽', W / 2, 760 + (1 - ea) * 16, 30, T2, 500, 'center');
+    X.shadowColor = 'rgba(124,147,255,.85)'; X.shadowBlur = 40 * ea;
+    text('Keyframe', W / 2, 862 + (1 - ea) * 24, 112, '#f4f6ff', 800, 'center');
+    X.shadowBlur = 0; X.globalAlpha = 1;
+  }
+
+  // 비네트, 끝 페이드
+  const vg = X.createRadialGradient(W / 2, H / 2, H * .35, W / 2, H / 2, H * 1.05);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.55)');
+  X.fillStyle = vg; X.fillRect(0, 0, W, H);
+  const fade = p(t, 15.35, 15.95);
+  if (fade > 0) { X.fillStyle = `rgba(0,0,0,${fade})`; X.fillRect(0, 0, W, H); }
+}
+
+window.seek = seek;
+// 재생 조절: Keyframe 비교 화면이 player.play()로 처음부터 틀고 player.stop()으로 대표 장면에 멈춘다.
+// 주소에 ?still 이 붙으면 처음엔 대표 장면(4.5초, 터미널이 다 펼쳐진 순간)만 보여 주고 기다린다.
+const STILL = 4.5;
+let t0 = null, raf = 0;
+function loop(now) {
+  if (t0 === null) t0 = now;
+  seek(((now - t0) / 1000) % D);
+  raf = requestAnimationFrame(loop);
+}
+window.player = {
+  play() { cancelAnimationFrame(raf); t0 = null; raf = requestAnimationFrame(loop); },
+  stop() { cancelAnimationFrame(raf); raf = 0; seek(STILL); },
+};
+if (new URLSearchParams(location.search).has('still')) {
+  seek(STILL);
+  document.fonts?.ready.then(() => { if (!raf) seek(STILL); });
+} else player.play();
+</script>
+</body>
+</html>

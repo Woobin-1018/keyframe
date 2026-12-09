@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Keyframe · 모션 그래픽 생성기</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <meta name="description" content="만들고 싶은 모션그래픽을 말로 적으면, 824개 실제 모션 중 가장 비슷한 것을 찾아 그 프롬프트를 내 요청대로 고쳐 드려요. 복사해서 Claude에 붙여 넣으면 끝이에요.">
+  <script>try { const t = JSON.parse(localStorage.getItem('mw:theme')); if (t) document.documentElement.dataset.theme = t; } catch {}</script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- 왼쪽 아이콘 줄 (휴대폰에서는 위 막대 + 아래 탭) -->
+  <aside class="rail">
+    <a class="brand" href="#/home" aria-label="Keyframe 홈"><span class="mark" data-i="keyframe" data-s="18"></span><b>Keyframe</b></a>
+    <button class="rnew" type="button" data-new title="새 프롬프트 만들기"><i data-i="plus" data-s="18"></i><span>새로 만들기</span></button>
+    <nav class="rnav" aria-label="메뉴">
+      <a href="#/home" data-route="home" data-i="home" data-s="19"><span>홈</span></a>
+      <a href="#/studio" data-route="studio" data-i="wand" data-s="19"><span>만들기</span></a>
+      <a href="#/browse" data-route="browse" data-i="grid" data-s="19"><span>둘러보기</span></a>
+      <a href="#/history" data-route="history" data-i="history" data-s="19"><span>내 기록</span></a>
+      <a href="#/saved" data-route="saved" data-i="heart" data-s="19"><span>보관함</span></a>
+    </nav>
+    <div class="rtools">
+      <button class="ib rb theme" type="button" aria-label="밝은 화면으로 바꾸기"></button>
+      <button class="ib rb" type="button" data-about aria-label="Keyframe 정보" title="정보" data-i="info" data-s="19"></button>
+      <button class="ib rb acct-btn" type="button" id="acct-btn" aria-label="로그인" title="로그인"></button>
+    </div>
+  </aside>
+
+  <main class="app">
+    <!-- 홈: 요청을 적는 첫 화면 -->
+    <section class="view" data-views="home">
+      <div class="vhead htop">
+        <div class="vbar">
+          <h1 class="hbrand"><span class="mark" data-i="keyframe" data-s="15"></span>Keyframe<small>모션 그래픽 생성기</small></h1>
+          <div class="vact">
+            <form class="find hfind" id="home-find" role="search">
+              <i data-i="search" data-s="16"></i>
+              <label class="sr-only" for="home-q">모션 검색</label>
+              <input id="home-q" type="search" placeholder="모션 검색" maxlength="80">
+            </form>
+            <a class="btn sm line" href="#/browse"><i data-i="grid" data-s="15"></i>둘러보기</a>
+          </div>
+        </div>
+      </div>
+      <div class="hero">
+        <div class="hbg" aria-hidden="true">
+          <div class="reel" id="reel"></div>
+          <span class="glow g1"></span><span class="glow g2"></span><span class="glow g3"></span>
+        </div>
+        <div class="hero-in">
+          <h1>어떤 모션을 만들까요?</h1>
+          <form class="composer" id="make-form" autocomplete="off">
+            <div class="lock" id="lock" hidden></div>
+            <label class="sr-only" for="req">만들고 싶은 모션그래픽</label>
+            <textarea id="req" rows="3" maxlength="300" placeholder="예: 우리 동아리 로고가 조각조각 모이면서 나타나는 5초 인트로. 남색 배경에 금색 글자"></textarea>
+            <div class="ideas" id="ideas" role="group" aria-label="예시 요청">
+              <button type="button">매출이 올라가는 막대그래프 10초</button>
+              <button type="button">카페 신메뉴 소개 세로 영상</button>
+              <button type="button">앱 화면이 넘어가는 서비스 소개</button>
+              <button type="button">음악에 맞춰 튀는 글자</button>
+            </div>
+            <div class="cbar">
+              <span class="count"><b id="req-n">0</b>/300</span>
+              <button class="credit" type="button" id="credit" hidden></button>
+              <button class="go" id="go" type="submit"><span>프롬프트 만들기</span><i data-i="arrow" data-s="17"></i></button>
+            </div>
+          </form>
+          <p class="hnote">실제 모션 <span data-n-all>824</span>개 중 가장 비슷한 것을 골라, 그 프롬프트를 요청에 맞게 고쳐 써요.</p>
+          <a class="hstudio" href="#/studio"><span class="hs-ic" data-i="film" data-s="18"></span><span><b>프롬프트가 이미 있나요?</b><small>붙여 넣고 바로 움직이는 영상으로 만들어 보세요</small></span><i data-i="arrow" data-s="16"></i></a>
+        </div>
+      </div>
+      <!-- 숫자로 보는 Keyframe: 첫 화면 바로 아래 띠 -->
+      <div class="hstats" id="home-stats" aria-label="Keyframe 한눈에 보기"></div>
+      <div class="home">
+        <section class="hsec" id="home-recent" hidden>
+          <div class="hsec-h"><div><span class="eyebrow">내 작업</span><h2>최근 만든 프롬프트</h2></div><a href="#/history">모두 보기</a></div>
+          <div class="hrecent" id="home-recent-list"></div>
+        </section>
+
+        <section class="hsec">
+          <div class="hsec-h"><div><span class="eyebrow">이렇게 만들어져요</span><h2>말 한 줄이 움직이는 영상이 되기까지</h2><p class="hsub">처음부터 프롬프트를 쓰지 않아요. 이미 잘 나온 실제 모션에서 출발해요.</p></div></div>
+          <ol class="flow4">
+            <li><span class="f-ic" data-i="chat" data-s="20"></span><em>01</em><b>말로 적기</b><p>“카페 신메뉴 세로 영상”처럼 만들고 싶은 장면을 한국어로 적어요.</p></li>
+            <li><span class="f-ic" data-i="search" data-s="20"></span><em>02</em><b>출발점 찾기</b><p>Claude Opus가 실제 모션 <span data-n-all>824</span>개 중 가장 비슷한 것을 골라요.</p></li>
+            <li><span class="f-ic" data-i="sparkle" data-s="20"></span><em>03</em><b>내 것으로 고쳐 쓰기</b><p>잘 된 구성은 살리고 주제·문구·색·길이만 요청대로 바꿔요. 한 줄씩 이어서 고칠 수도 있어요.</p></li>
+            <li><span class="f-ic" data-i="play" data-s="20"></span><em>04</em><b>바로 영상으로 보기</b><p>Claude Sonnet이 그 자리에서 애니메이션으로 만들어 미리 보여 줘요.</p></li>
+          </ol>
+        </section>
+
+        <section class="hsec" id="home-cats" hidden>
+          <div class="hsec-h"><div><span class="eyebrow">카테고리</span><h2>무엇을 움직이고 싶나요</h2></div><a href="#/browse">전체 보기</a></div>
+          <div class="hcats" id="home-cats-list"></div>
+        </section>
+
+        <section class="hsec" id="home-examples" hidden>
+          <div class="hsec-h"><div><span class="eyebrow">원본과 수정본</span><h2>같은 뼈대, 다른 이야기</h2><p class="hsub">원본 프롬프트를 고쳐 만든 결과를 나란히 재생해 비교해 보세요.</p></div></div>
+          <div class="cmp-tabs" id="compare-tabs" role="tablist" aria-label="예시 고르기"></div>
+          <div id="compare-list" class="compare-list"></div>
+        </section>
+
+        <section class="hsec">
+          <div class="hsec-h"><div><span class="eyebrow">컬렉션</span><h2>골라 보는 모션</h2></div><a href="#/browse">모두 보기</a></div>
+          <div class="seg hshelf-tabs" id="shelf-tabs" role="tablist" aria-label="컬렉션 고르기"></div>
+          <div class="hgrid" id="home-picks"></div>
+        </section>
+
+        <section class="hsec" id="home-makers" hidden>
+          <div class="hsec-h"><div><span class="eyebrow">만든 사람들</span><h2>모션을 가장 많이 공유한 제작자</h2><p class="hsub">누르면 그 제작자의 모션만 모아 봐요.</p></div></div>
+          <div class="makers" id="home-makers-list"></div>
+        </section>
+
+        <section class="hsec">
+          <div class="hsec-h"><div><span class="eyebrow">자주 묻는 질문</span><h2>처음이라면</h2></div></div>
+          <div class="faq">
+            <details><summary>만든 프롬프트는 어디에 쓰나요?<i data-i="down" data-s="16"></i></summary><p>claude.ai 새 대화에 붙여 넣으면 Claude가 HTML 애니메이션을 만들어 줘요. 결과 화면의 ‘복사하고 Claude 열기’를 누르면 복사와 새 창 열기가 한 번에 돼요. Remotion처럼 설치가 필요한 출발점은 Claude Code에서 써야 한다고 따로 알려 드려요.</p></details>
+            <details><summary>크레딧은 어떻게 쓰이나요?<i data-i="down" data-s="16"></i></summary><p>Google 계정마다 하루 150 크레딧을 드려요. 프롬프트 1개 만들기 10, 이어서 고치기 8, 바로 영상 만들기 20 크레딧이에요. AI가 결과를 내지 못하면 돌려 드리고, 한국 시간 자정에 다시 채워져요.</p></details>
+            <details><summary>‘바로 영상으로 보기’ 결과가 원본과 다른데요?<i data-i="down" data-s="16"></i></summary><p>AI가 프롬프트를 읽고 처음부터 새로 만든 것이라 원본 영상과 똑같지는 않아요. 느낌을 미리 보는 용도로 쓰고, 마음에 들면 ‘이어서 고치기’로 다듬거나 Claude에 붙여 넣어 더 다듬어 보세요.</p></details>
+            <details><summary>영상과 프롬프트를 마음대로 써도 되나요?<i data-i="down" data-s="16"></i></summary><p>모든 영상과 원본 프롬프트의 권리는 각 제작자에게 있어요. 항목마다 원본 게시물을 연결해 두었으니 참고용으로 쓰고, 상업적으로 쓰려면 제작자에게 확인하세요. 원작자가 요청하면 바로 내려요.</p></details>
+            <details><summary>내 기록은 어디에 저장되나요?<i data-i="down" data-s="16"></i></summary><p>만든 프롬프트와 바로 만든 영상은 서버가 아니라 지금 쓰는 브라우저에 계정별로 저장돼요. 다른 기기에서는 보이지 않으니 필요한 것은 복사하거나 HTML로 내려받아 두세요.</p></details>
+          </div>
+        </section>
+
+        <section class="hcta">
+          <div class="hcta-bg" aria-hidden="true"><span class="glow g1"></span><span class="glow g2"></span></div>
+          <span class="eyebrow">지금 시작하기</span>
+          <h2>머릿속 장면을<br>첫 프롬프트로 바꿔 보세요</h2>
+          <p>로그인하면 하루 150 크레딧으로 바로 만들 수 있어요.</p>
+          <div class="hcta-act"><button class="btn pri" type="button" data-totop><i data-i="sparkle" data-s="16"></i>요청 적으러 가기</button><a class="btn line" href="#/browse"><i data-i="grid" data-s="16"></i>모션 둘러보기</a></div>
+        </section>
+
+        <footer class="hfoot">
+          <div class="hfoot-top">
+            <div class="hfoot-about">
+              <p class="hfoot-b"><span class="mark" data-i="keyframe" data-s="16"></span><b>Keyframe</b></p>
+              <p>실제 모션그래픽에서 출발해, 말 한 줄로 프롬프트와 영상을 만드는 곳.</p>
+            </div>
+            <nav class="hfoot-col" aria-label="메뉴"><b>메뉴</b><a href="#/home">홈</a><a href="#/studio">만들기</a><a href="#/browse">모든 모션</a><a href="#/history">내 기록</a></nav>
+            <div class="hfoot-col"><b>데이터 출처</b><a href="https://prompt-motion.com/" target="_blank" rel="noopener">Prompt Motion<i data-i="external" data-s="13"></i></a><a href="https://createmotion.io/" target="_blank" rel="noopener">motif<i data-i="external" data-s="13"></i></a><p class="hfoot-note">영상·프롬프트의 권리는 각 제작자에게 있어요.<span data-contact></span></p></div>
+            <div class="hfoot-col"><b>정책</b><a href="#" data-policy="terms">이용약관</a><a href="#" data-policy="privacy">개인정보 처리방침</a><a href="#" data-policy="ops">운영 정책</a></div>
+            <div class="hfoot-col"><b>만든 사람</b><a class="hmail" href="mailto:kevinjo1018@hufs.ac.kr"><i data-i="mail" data-s="15"></i>kevinjo1018@hufs.ac.kr</a><p class="hfoot-note">문의·제안·삭제 요청은 메일로 보내 주세요.</p></div>
+          </div>
+          <p class="hfoot-bottom">© 2026 Keyframe · Claude Opus 5.5 · Claude Sonnet 5.5로 만들었어요.</p>
+        </footer>
+      </div>
+    </section>
+
+    <!-- 결과: 만든 프롬프트 -->
+    <section class="view" data-views="result" hidden>
+      <div class="vhead">
+        <div class="vbar">
+          <h1>내 프롬프트</h1>
+          <ol class="stepper" aria-label="만들기 단계">
+            <li class="on" aria-current="step"><a href="#/result"><b>1</b>프롬프트</a></li>
+            <li><a href="#/studio" data-tostudio><b>2</b>영상 만들기</a></li>
+          </ol>
+          <div class="vact">
+            <button class="cmeter" type="button" data-copen data-cmeter hidden></button>
+            <span class="vact-b"><button class="btn line sm" type="button" data-edit>요청 고치기</button>
+            <button class="btn pri sm" type="button" data-new>새로 만들기</button></span>
+          </div>
+        </div>
+      </div>
+      <div class="vbody"><div class="result" id="result" aria-live="polite"></div></div>
+    </section>
+
+    <!-- 영상 만들기: 프롬프트를 넣으면 바로 움직이는 HTML 애니메이션으로 -->
+    <section class="view" data-views="studio" hidden>
+      <div class="vhead">
+        <div class="vbar">
+          <h1>만들기</h1>
+          <span class="vsub">프롬프트를 넣으면 Claude가 바로 움직이는 영상으로 만들어요</span>
+          <div class="vact"><button class="cmeter" type="button" data-copen data-cmeter hidden></button></div>
+        </div>
+      </div>
+      <div class="vbody"><div class="studio" id="studio"></div></div>
+    </section>
+
+    <!-- 둘러보기와 보관함: 같은 목록을 다른 조건으로 -->
+    <section class="view" data-views="browse saved" hidden>
+      <div class="vhead">
+        <div class="vbar">
+          <h1 id="lib-title">둘러보기</h1>
+          <span class="cnt" id="lib-count"></span>
+          <div class="seg" id="view" role="group" aria-label="보관함 보기" hidden>
+            <button data-view="favs" class="on">담은 모션 <em class="n-favs">0</em></button>
+            <button data-view="recent">최근 본</button>
+          </div>
+          <div class="tools">
+            <label class="find"><span data-i="search" data-s="16"></span><span class="sr-only">모션 검색</span>
+              <input id="q" type="search" placeholder="모션 검색" maxlength="80"></label>
+            <select class="sel2" id="need" aria-label="필요한 환경">
+              <option value="">모든 환경</option>
+              <option value="easy">채팅만으로 가능</option>
+              <option value="setup">설치 필요</option>
+              <option value="skill">스킬</option>
+            </select>
+            <select class="sel2" id="ratio" aria-label="화면 비율">
+              <option value="all">모든 비율</option>
+              <option value="wide">가로</option>
+              <option value="tall">세로</option>
+              <option value="square">정사각</option>
+            </select>
+          </div>
+        </div>
+        <div class="ctrack" id="tag-tabs" role="group" aria-label="카테고리"></div>
+        <div class="cmore" id="tag-more" role="menu" aria-label="다른 카테고리" hidden></div>
+      </div>
+      <div class="vbody">
+        <div id="status" class="note" hidden></div>
+        <div id="grid" class="grid"></div>
+        <div class="hmbtn"><button id="more" class="btn line" hidden>더 보기</button></div>
+      </div>
+    </section>
+
+    <!-- 내 기록: 만든 프롬프트 (이 브라우저에만 저장) -->
+    <section class="view" data-views="history" hidden>
+      <div class="vhead">
+        <div class="vbar">
+          <h1>내 기록</h1>
+          <span class="cnt" id="hist-count"></span>
+          <span class="vsub">로그인한 계정별로 이 브라우저에 저장돼요</span>
+          <div class="vact"><button class="btn line sm" type="button" id="hist-clear" hidden>모두 지우기</button></div>
+        </div>
+      </div>
+      <div class="vbody"><div id="hist-list" class="hist"></div></div>
+    </section>
+  </main>
+
+  <nav class="tabbar" aria-label="아래 메뉴">
+    <a href="#/home" data-route="home" data-i="home" data-s="20"><span>홈</span></a>
+    <a href="#/studio" data-route="studio" data-i="wand" data-s="20"><span>만들기</span></a>
+    <a href="#/browse" data-route="browse" data-i="grid" data-s="20"><span>둘러보기</span></a>
+    <a href="#/history" data-route="history" data-i="history" data-s="20"><span>기록</span></a>
+    <a href="#/saved" data-route="saved" data-i="heart" data-s="20"><span>보관함</span></a>
+  </nav>
+
+  <dialog id="detail" class="modal" aria-label="모션 자세히 보기">
+    <button class="nav2 p" type="button" data-step="-1" aria-label="이전 모션" data-i="left" data-s="22"></button>
+    <div class="mbox" id="detail-body"></div>
+    <button class="nav2 n" type="button" data-step="1" aria-label="다음 모션" data-i="right" data-s="22"></button>
+  </dialog>
+
+  <dialog id="about" class="about" aria-labelledby="about-t">
+    <button class="ib x" type="button" data-about-close aria-label="닫기" data-i="close"></button>
+    <h2 id="about-t"><span class="mark" data-i="keyframe" data-s="18"></span>Keyframe</h2>
+    <p class="lead">말 한 줄을 모션그래픽 프롬프트로 바꿔 주는 곳이에요.</p>
+    <ol class="asteps">
+      <li><b>1</b><span>만들고 싶은 장면을 한국어로 적어요.</span></li>
+      <li><b>2</b><span>Claude Opus가 실제 모션 <span data-n-all>824</span>개 중 가장 비슷한 것을 출발점으로 골라요.</span></li>
+      <li><b>3</b><span>그 프롬프트를 요청대로 고쳐 쓰고, 한 줄씩 이어서 고칠 수 있어요.</span></li>
+      <li><b>4</b><span>바로 영상으로 보거나, Claude에 붙여 넣어 완성해요.</span></li>
+    </ol>
+    <h3>단축키</h3>
+    <dl class="keys">
+      <dt><kbd class="kbd">/</kbd></dt><dd>요청 적기</dd>
+      <dt><kbd class="kbd">←</kbd> <kbd class="kbd">→</kbd></dt><dd>자세히 보기에서 이전·다음</dd>
+      <dt><kbd class="kbd">Esc</kbd></dt><dd>닫기</dd>
+    </dl>
+    <h3>데이터와 권리</h3>
+    <p class="fine">영상과 프롬프트의 권리는 각 제작자에게 있어요. 원작자가 내려 달라고 하면 바로 목록에서 빼요.<span data-contact></span></p>
+    <p class="fine">항목마다 원본 X 게시물과, 항목을 모아 온 <a href="https://prompt-motion.com/" target="_blank" rel="noopener">Prompt Motion</a>·<a href="https://createmotion.io/" target="_blank" rel="noopener">motif</a> 페이지를 연결해 두었어요.</p>
+    <h3>만든 사람</h3>
+    <p class="fine"><a href="mailto:kevinjo1018@hufs.ac.kr">kevinjo1018@hufs.ac.kr</a> · 문의·제안·삭제 요청은 메일로 보내 주세요.</p>
+  </dialog>
+
+  <!-- 로그인: Google 계정으로 -->
+  <dialog id="login" class="about login" aria-labelledby="login-t">
+    <button class="ib x" type="button" data-dclose aria-label="닫기" data-i="close"></button>
+    <h2 id="login-t"><span class="mark" data-i="keyframe" data-s="18"></span>로그인</h2>
+    <p>Google 계정으로 로그인하면 프롬프트를 만들 수 있어요. 매일 <b id="login-per">150</b> 크레딧을 드려요.</p>
+    <div class="gwrap"><div id="gbtn"></div><p class="gwait" id="gwait">로그인 버튼을 불러오는 중…</p></div>
+    <p class="fine">이름·이메일·프로필 사진만 받아요. 만든 프롬프트 기록은 이 브라우저에 계정별로 저장돼요. 로그인하면 <a href="#" data-policy="terms">이용약관</a>과 <a href="#" data-policy="privacy">개인정보 처리방침</a>에 동의하는 것으로 봐요.</p>
+  </dialog>
+
+  <!-- 내 계정: 크레딧과 로그아웃 -->
+  <dialog id="acct" class="about acct" aria-label="내 계정">
+    <button class="ib x" type="button" data-dclose aria-label="닫기" data-i="close"></button>
+    <div id="acct-body"></div>
+  </dialog>
+
+  <!-- 내 Claude API 키로 영상 만들기: 키 확인, 모델·노력 정도 고르기 -->
+  <dialog id="keydlg" class="about keydlg" aria-labelledby="keydlg-t">
+    <button class="ib x" type="button" data-dclose aria-label="닫기" data-i="close"></button>
+    <h2 id="keydlg-t"><span class="mark" data-i="key" data-s="15"></span>내 API 키로 영상 만들기</h2>
+    <p>크레딧 대신 내 Claude API 키로 만들어요. 모델과 노력 정도를 고를 수 있고, 비용은 내 Anthropic 계정에 청구돼요.</p>
+    <form class="kform" id="kform" autocomplete="off">
+      <label class="klabel" for="kinput">API 키</label>
+      <div class="krow">
+        <input id="kinput" type="password" placeholder="sk-ant-로 시작하는 키" spellcheck="false" autocapitalize="off" maxlength="320">
+        <button class="btn pri sm" type="submit" id="kcheck">확인</button>
+      </div>
+      <p class="kstate" id="kstate" role="status" aria-live="polite"></p>
+      <div class="kgrid">
+        <div>
+          <label class="klabel" for="kmodel">모델</label>
+          <select id="kmodel">
+            <option value="claude-sonnet-5-5">Sonnet 5.5 · 기본</option>
+            <option value="claude-opus-5-5">Opus 5.5 · 가장 꼼꼼</option>
+            <option value="claude-haiku-5-5">Haiku 5.5 · 가장 빠름</option>
+          </select>
+        </div>
+        <div>
+          <label class="klabel" for="keffort">노력 정도</label>
+          <select id="keffort">
+            <option value="auto">자동 · 길이에 맞춰</option>
+            <option value="low">낮음 · 빠르게</option>
+            <option value="medium">보통</option>
+            <option value="high">높음 · 오래 걸림</option>
+          </select>
+        </div>
+      </div>
+      <label class="kremember"><input type="checkbox" id="kremember"> 이 브라우저에 키 기억하기</label>
+    </form>
+    <p class="fine">키는 이 브라우저에만 두고 로그아웃하면 지워요. 서버는 전달만 하고 저장하지 않아요. 키 만들기: <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">Claude Console</a> · 한 번에 최대 5분</p>
+    <div class="kact">
+      <button class="btn line sm" type="button" id="kclear">키 지우기</button>
+      <button class="btn pri sm" type="button" data-dclose>완료</button>
+    </div>
+  </dialog>
+
+  <!-- 이용약관 · 개인정보 처리방침 · 운영 정책 -->
+  <dialog id="policy" class="about policy" aria-labelledby="policy-t">
+    <button class="ib x" type="button" data-dclose aria-label="닫기" data-i="close"></button>
+    <h2 id="policy-t"><span class="mark" data-i="keyframe" data-s="18"></span>정책</h2>
+    <div class="seg ptabs" role="tablist" aria-label="정책 고르기">
+      <button type="button" role="tab" data-ptab="terms">이용약관</button>
+      <button type="button" role="tab" data-ptab="privacy">개인정보 처리방침</button>
+      <button type="button" role="tab" data-ptab="ops">운영 정책</button>
+    </div>
+    <article class="pdoc" data-pdoc="terms">
+      <p class="pdate">시행일 2026년 12월 9일</p>
+      <h3>1. 목적</h3>
+      <p>이 약관은 Keyframe(이하 ‘서비스’)을 이용하는 조건과 절차, 이용자와 운영자의 권리·의무를 정해요.</p>
+      <h3>2. 서비스 내용</h3>
+      <p>서비스는 이용자가 적은 요청에 맞는 실제 모션그래픽을 찾아 그 프롬프트를 고쳐 쓰고, 그 프롬프트로 브라우저에서 재생되는 애니메이션을 만들어 보여 줘요. 서비스는 개발 초기 단계라 기능과 화면이 예고 없이 바뀔 수 있어요.</p>
+      <h3>3. 계정과 크레딧</h3>
+      <ul><li>프롬프트 만들기와 영상 만들기는 Google 계정으로 로그인해야 쓸 수 있어요.</li><li>크레딧은 계정마다 하루 단위로 주어지며, 돈으로 사고팔거나 다른 계정으로 옮길 수 없어요.</li><li>한 사람이 여러 계정을 만들어 크레딧을 늘리는 행위는 금지돼요.</li></ul>
+      <h3>4. 이용자의 의무</h3>
+      <ul><li>법을 어기거나 다른 사람의 권리(저작권·상표권·초상권 등)를 침해하는 요청을 하지 않아요.</li><li>실존 인물·단체를 사칭하거나 속이는 데 결과물을 쓰지 않아요.</li><li>자동화된 방법으로 대량 요청하거나 사용량 제한을 피하려 하지 않아요.</li><li>Anthropic의 이용 정책을 따라요.</li></ul>
+      <h3>5. 결과물</h3>
+      <p>AI가 만든 프롬프트와 애니메이션은 정확성이나 특정 목적에 맞음을 보장하지 않아요. 결과물을 어디에 쓸지는 이용자가 판단하고 책임져요. 목록에 있는 원본 영상과 원본 프롬프트의 권리는 각 제작자에게 있어요.</p>
+      <h3>6. 내 API 키 사용</h3>
+      <p>이용자가 자신의 Claude API 키를 넣어 영상을 만들면, 그 비용은 이용자의 Anthropic 계정에 청구되고 운영자는 이를 대신 내거나 돌려주지 않아요. 키 관리와 사용 한도 설정은 이용자 책임이에요.</p>
+      <h3>7. 서비스 변경과 중단</h3>
+      <p>운영자는 개발·점검·비용 사정에 따라 서비스의 일부나 전부를 바꾸거나 멈출 수 있어요. 약관이 바뀌면 이 화면에 시행일과 함께 알려요.</p>
+      <h3>8. 책임의 한계</h3>
+      <p>서비스는 무료로 ‘있는 그대로’ 제공돼요. 운영자의 고의나 중대한 과실이 없는 한, 서비스 이용으로 생긴 손해에 책임지지 않아요.</p>
+      <h3>9. 문의</h3>
+      <p><a href="mailto:kevinjo1018@hufs.ac.kr">kevinjo1018@hufs.ac.kr</a></p>
+    </article>
+    <article class="pdoc" data-pdoc="privacy" hidden>
+      <p class="pdate">시행일 2026년 12월 9일</p>
+      <h3>1. 받는 정보</h3>
+      <ul><li>Google 로그인으로 받는 이름, 이메일 주소, 프로필 사진</li><li>로그인 상태를 기억하는 쿠키(서명된 값, 7일 뒤 만료)</li><li>이용자가 적은 요청과 만든 프롬프트(AI에 보내 결과를 만들 때만 씀)</li></ul>
+      <h3>2. 쓰는 곳</h3>
+      <p>로그인 확인, 계정별 하루 크레딧 계산, 남용 방지에만 써요. 광고나 마케팅에 쓰지 않아요.</p>
+      <h3>3. 보관</h3>
+      <ul><li>서버에는 이름이나 이메일을 저장하지 않아요. Google 계정 번호를 알아볼 수 없게 바꾼 값으로 그날의 크레딧 사용량만 세고, 이 값은 하루 남짓 뒤 자동으로 지워져요.</li><li>만든 프롬프트 기록, 보관함, 바로 만든 영상, 내 API 키는 서버가 아니라 이용자의 브라우저에만 저장돼요.</li></ul>
+      <h3>4. 함께 처리하는 곳</h3>
+      <ul><li>Anthropic: 요청을 읽고 프롬프트·애니메이션을 만들어요.</li><li>Google: 로그인을 확인해요.</li><li>Vercel: 사이트를 운영해요.</li><li>Upstash: 하루 크레딧 사용량을 세요.</li></ul>
+      <h3>5. 이용자의 선택</h3>
+      <p>로그아웃하거나 브라우저의 사이트 데이터를 지우면 이 브라우저에 남은 기록이 사라져요. 정보 확인이나 삭제를 원하면 메일로 알려 주세요.</p>
+      <h3>6. 문의</h3>
+      <p><a href="mailto:kevinjo1018@hufs.ac.kr">kevinjo1018@hufs.ac.kr</a></p>
+    </article>
+    <article class="pdoc" data-pdoc="ops" hidden>
+      <p class="pdate">시행일 2026년 12월 9일</p>
+      <h3>1. 크레딧</h3>
+      <ul><li>계정마다 하루 <span data-per-day>150</span> 크레딧을 드리고, 한국 시간 자정에 다시 채워져요.</li><li>출발점 찾기 2, 프롬프트 고쳐 쓰기·이어서 고치기 8, 바로 영상 만들기 20 크레딧이 들어요.</li><li>AI가 결과를 내지 못하면 쓴 크레딧을 돌려 드려요. 이용자가 스스로 멈춘 경우는 돌려 드리지 않아요.</li></ul>
+      <h3>2. 사용량 제한</h3>
+      <ul><li>한 사람이 1분에 8번 넘게 요청하면 잠깐 막아요.</li><li>바로 영상 만들기는 한 사람당 한 번에 하나만 돌아가요.</li><li>비용을 지키기 위해 사이트 전체에도 하루 사용량 상한이 있어요. 상한에 닿으면 그날은 둘러보기와 원본 프롬프트 복사만 쓸 수 있어요.</li></ul>
+      <h3>3. 만들 수 없는 요청</h3>
+      <p>불법이거나 다른 사람을 해치는 내용, 실존 인물·단체를 사칭하는 내용, Anthropic 이용 정책에 어긋나는 요청은 AI가 거절할 수 있고, 반복되면 이용을 막을 수 있어요.</p>
+      <h3>4. 원작자 삭제 요청</h3>
+      <p>목록에 있는 영상이나 프롬프트의 원작자라면 본인임을 알 수 있는 링크와 함께 <a href="mailto:kevinjo1018@hufs.ac.kr">kevinjo1018@hufs.ac.kr</a>로 알려 주세요. 확인되는 대로 목록에서 빼요.</p>
+      <h3>5. 개발 초기 안내</h3>
+      <p>지금은 개발 초기라 크레딧 양, 비용, 고를 수 있는 모델이 바뀔 수 있어요. 바뀌면 이 화면에 알려요.</p>
+    </article>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="app.js" type="module"></script>
+</body>
+</html>

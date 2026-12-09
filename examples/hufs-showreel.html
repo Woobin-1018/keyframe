@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HUFS MOTION LAB 쇼릴 (수정본)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+<style>
+  html, body { margin: 0; height: 100%; background: #060c1c; overflow: hidden; }
+  body { display: grid; place-items: center; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+// 수정한 프롬프트로 만든 결과: 원본 쇼릴과 같은 흐름을 남색·금색·크림색으로 옮긴 13초 쇼릴.
+// 빛줄기 → 줄무늬 키네틱 타이포 → 도형과 패턴 → 3D 도형 → 유체 → 파티클 소용돌이 → MOTION → 마지막 카드.
+// 시간 t만 보고 그린다 (seek(t)).
+const C = document.getElementById('c'), X = C.getContext('2d');
+const W = 1920, H = 1080, D = 13;
+const INK = '#060c1c', NAVY = '#0b1a3a', ROYAL = '#3157d0', GOLD = '#e8b547', CREAM = '#f4efe3';
+const RGB = { ink: [6, 12, 28], navy: [11, 26, 58], royal: [49, 87, 208], gold: [232, 181, 71], cream: [244, 239, 227] };
+const FONT = '"Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+
+function fit() {
+  const s = Math.min(innerWidth / W, innerHeight / H);
+  C.style.width = W * s + 'px';
+  C.style.height = H * s + 'px';
+}
+addEventListener('resize', fit); fit();
+
+const cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const p = (t, a, b) => cl((t - a) / (b - a));
+const lerp = (a, b, k) => a + (b - a) * k;
+const eo = (k) => 1 - Math.pow(1 - k, 3);
+const ei = (k) => k * k * k;
+const eio = (k) => (k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
+function spring(s, z = .45, w = 16) {
+  if (s <= 0) return 0;
+  const wd = w * Math.sqrt(1 - z * z);
+  return 1 - Math.exp(-z * w * s) * (Math.cos(wd * s) + (z * w / wd) * Math.sin(wd * s));
+}
+function rng(seed) { return () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296; }
+const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+function fill(color) { X.fillStyle = color; X.fillRect(0, 0, W, H); }
+
+// ───────── 화면 귀퉁이 작은 글씨 (모든 장면 공통) ─────────
+const LABELS = [[0, '01 — LIGHT'], [1.4, '02 — TYPE'], [3.1, '03 — SHAPE'], [4.6, '04 — DEPTH'], [6.2, '05 — FLOW'], [7.9, '06 — PARTICLE'], [8.95, '07 — MOTION'], [9.95, '08 — HUFS']];
+function hud(t, dark) {
+  const c = dark ? 'rgba(244,239,227,.62)' : 'rgba(11,26,58,.62)';
+  X.fillStyle = c;
+  X.font = `600 20px ${FONT}`;
+  X.textBaseline = 'alphabetic';
+  X.textAlign = 'left';
+  X.fillText('HUFS MOTION LAB', 64, 76);
+  let label = LABELS[0][1];
+  for (const [s, l] of LABELS) if (t >= s) label = l;
+  X.fillText(label, 64, H - 56);
+  X.textAlign = 'right';
+  X.fillText('SHOWREEL — 2026', W - 64, 76);
+  const f = Math.floor((t % 1) * 24);
+  X.fillText(`00:00:${String(Math.floor(t)).padStart(2, '0')}:${String(f).padStart(2, '0')}`, W - 64, H - 56);
+  // 모서리 표시
+  X.strokeStyle = c; X.lineWidth = 2;
+  for (const [x, y, dx, dy] of [[36, 36, 1, 1], [W - 36, 36, -1, 1], [36, H - 36, 1, -1], [W - 36, H - 36, -1, -1]]) {
+    X.beginPath(); X.moveTo(x, y + dy * 18); X.lineTo(x, y); X.lineTo(x + dx * 18, y); X.stroke();
+  }
+}
+
+// ───────── 1) 빛줄기: 점 격자 위에 가로 빛이 번진다 ─────────
+function sceneLight(t) {
+  fill(INK);
+  const k = eo(p(t, .15, 1.3));
+  for (let y = 24; y < H; y += 48) for (let x = 24; x < W; x += 48) {
+    const d = Math.hypot(x - W / 2, (y - H / 2) * 2.2) / W;
+    X.fillStyle = `rgba(244,239,227,${.06 + .22 * k * Math.max(0, 1 - d * 1.6)})`;
+    X.fillRect(x - 1.5, y - 1.5, 3, 3);
+  }
+  const len = W * 1.1 * k;
+  const g = X.createLinearGradient(W / 2 - len / 2, 0, W / 2 + len / 2, 0);
+  g.addColorStop(0, 'rgba(232,181,71,0)');
+  g.addColorStop(.5, 'rgba(255,248,230,1)');
+  g.addColorStop(1, 'rgba(232,181,71,0)');
+  X.fillStyle = g;
+  X.fillRect(W / 2 - len / 2, H / 2 - 1.5, len, 3);
+  const glow = X.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, 260 * (.4 + k));
+  glow.addColorStop(0, `rgba(255,244,214,${.9 * Math.min(1, t * 3)})`);
+  glow.addColorStop(.15, 'rgba(232,181,71,.35)');
+  glow.addColorStop(1, 'rgba(232,181,71,0)');
+  X.save(); X.translate(W / 2, H / 2); X.scale(2.4, .5); X.translate(-W / 2, -H / 2);
+  X.fillStyle = glow; X.fillRect(0, 0, W, H);
+  X.restore();
+  const flash = p(t, 1.25, 1.45);
+  if (flash > 0) fill(`rgba(244,239,227,${flash})`);
+}
+
+// ───────── 2) 줄무늬 키네틱 타이포: 글자가 가로 띠로 잘려 미끄러져 들어온다 ─────────
+const textCache = new Map();
+function textSprite(str, color, size) {
+  const key = str + color + size;
+  if (textCache.has(key)) return textCache.get(key);
+  const o = document.createElement('canvas');
+  const g = o.getContext('2d');
+  g.font = `900 ${size}px ${FONT}`;
+  const w = Math.ceil(g.measureText(str).width) + 40;
+  o.width = w; o.height = Math.ceil(size * .9);
+  g.font = `900 ${size}px ${FONT}`;
+  g.fillStyle = color;
+  g.textBaseline = 'alphabetic';
+  g.fillText(str, 20, size * .81);
+  textCache.set(key, o);
+  return o;
+}
+function slats(sprite, t, tIn, tOut, n, gap) {
+  const sw = sprite.width, sh = sprite.height;
+  const x0 = (W - sw) / 2, y0 = (H - sh) / 2;
+  const h = sh / n, settled = tIn + .38 + n * .015;
+  for (let i = 0; i < n; i++) {
+    const side = i % 2 ? 1 : -1;
+    const kin = eo(p(t, tIn + i * .015, tIn + .38 + i * .015));
+    const kout = ei(p(t, tOut + i * .012, tOut + .25 + i * .012));
+    const jitter = Math.sin(i * 1.7 + t * 9) * 22 * p(t, settled, settled + .1) * (1 - p(t, tOut - .08, tOut));
+    const dx = side * ((1 - kin) * W * 1.1 + kout * W * 1.2) + jitter;
+    X.drawImage(sprite, 0, i * h, sw, h - gap, x0 + dx, y0 + i * h, sw, h - gap);
+  }
+}
+function sceneStripes(t) {
+  if (t < 2.25) {
+    fill(CREAM);
+    slats(textSprite('HUFS', NAVY, 560), t, 1.4, 9, 14, 4);
+  } else {
+    fill(INK);
+    slats(textSprite('MOTION', CREAM, 420), t, 2.25, 2.82, 12, 4);
+  }
+}
+
+// ───────── 3) 도형과 패턴: 원·사각형·삼각형이 튀어나오고, 패턴 타일이 화면을 채운다 ─────────
+function shape(kind, x, y, s, color, rot = 0) {
+  X.save(); X.translate(x, y); X.rotate(rot); X.fillStyle = color;
+  X.beginPath();
+  if (kind === 'c') X.arc(0, 0, s / 2, 0, Math.PI * 2);
+  else if (kind === 's') X.rect(-s / 2, -s / 2, s, s);
+  else { X.moveTo(0, -s * .52); X.lineTo(s * .58, s * .44); X.lineTo(-s * .58, s * .44); X.closePath(); }
+  X.fill(); X.restore();
+}
+const tiles = (() => {
+  const r = rng(11), out = [];
+  const cols = [NAVY, ROYAL, GOLD, INK, CREAM];
+  for (let gy = 0; gy < 7; gy++) for (let gx = 0; gx < 12; gx++) {
+    out.push({ x: gx * 160 + 80, y: gy * 160 + 60, rot: Math.floor(r() * 4) * Math.PI / 2, kind: r() < .65 ? 'q' : 'h',
+      col: cols[Math.floor(r() * 4)], bg: r() < .5 ? CREAM : cols[Math.floor(r() * 3)], d: Math.hypot(gx - 5.5, gy - 3) });
+  }
+  return out;
+})();
+function sceneShapes(t) {
+  fill(CREAM);
+  // 패턴 타일: 가운데부터 바깥으로
+  for (const c of tiles) {
+    const k = spring(t - 3.85 - c.d * .045, .5, 18);
+    if (k <= 0) continue;
+    X.save(); X.translate(c.x, c.y); X.rotate(c.rot + (1 - Math.min(k, 1)) * 1.2); X.scale(k, k);
+    X.fillStyle = c.bg; X.fillRect(-80, -80, 160, 160);
+    X.fillStyle = c.col; X.beginPath();
+    if (c.kind === 'q') { X.moveTo(-80, -80); X.arc(-80, -80, 160, 0, Math.PI / 2); }
+    else X.arc(0, -80, 80, 0, Math.PI);
+    X.closePath(); X.fill(); X.restore();
+  }
+  const grow = 1 + eio(p(t, 3.9, 4.5)) * .45;
+  const items = [['c', 660, ROYAL, 'SHAPE'], ['s', 960, GOLD, 'TIME'], ['t', 1260, NAVY, 'SPACE']];
+  items.forEach(([kind, x, col, label], i) => {
+    const k = spring(t - 3.2 - i * .12);
+    if (k <= 0) return;
+    const xx = W / 2 + (x - W / 2) * grow;
+    shape(kind, xx, 540, 230 * k * grow, col, kind === 's' ? (1 - Math.min(k, 1)) * .8 + Math.max(0, t - 3.6) * .3 : 0);
+    X.globalAlpha = p(t, 3.4 + i * .12, 3.7 + i * .12) * (1 - p(t, 3.85, 4.0));
+    X.fillStyle = NAVY; X.font = `600 22px ${FONT}`; X.textAlign = 'center';
+    X.fillText(label, x, 720);
+    X.globalAlpha = 1;
+  });
+  const out = p(t, 4.35, 4.62);
+  if (out > 0) fill(`rgba(6,12,28,${out})`);
+}
+
+// ───────── 4) 3D: 바닥에 비친 구·정육면체·삼각기둥을 카메라가 돌아본다 ─────────
+const F = 1200, HORIZON = 420, LIGHT = (() => { const v = [-.45, .72, -.55], n = Math.hypot(...v); return v.map((a) => a / n); })();
+function cubeFaces(cx, cy, cz, h, ry) {
+  const v = [];
+  for (const [x, y, z] of [[-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1], [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]]) {
+    const c = Math.cos(ry), s = Math.sin(ry);
+    v.push([cx + (x * c - z * s) * h, cy + y * h, cz + (x * s + z * c) * h]);
+  }
+  return [[0, 1, 2, 3], [5, 4, 7, 6], [4, 0, 3, 7], [1, 5, 6, 2], [3, 2, 6, 7], [4, 5, 1, 0]].map((f) => f.map((i) => v[i]));
+}
+function prismFaces(cx, cy, cz, s, ry) {
+  const tri = [[0, s * .95], [s * .62, -s * .1], [-s * .62, -s * .1]].map(([x, y]) => [x, y + s * .1]);
+  const v = [];
+  for (const z of [-s * .5, s * .5]) for (const [x, y] of tri) {
+    const c = Math.cos(ry), sn = Math.sin(ry);
+    v.push([cx + x * c - z * sn, cy + y, cz + x * sn + z * c]);
+  }
+  return [[0, 1, 2], [3, 5, 4], [0, 3, 4, 1], [1, 4, 5, 2], [2, 5, 3, 0]].map((f) => f.map((i) => v[i]));
+}
+function view(P, cam) {
+  const c = Math.cos(cam.yaw), s = Math.sin(cam.yaw);
+  const x = P[0] * c - P[2] * s, z = P[0] * s + P[2] * c + cam.dist;
+  return [x, P[1] - cam.h, z];
+}
+const proj = (V) => [W / 2 + F * V[0] / V[2], HORIZON - F * V[1] / V[2]];
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+function shade(rgb, k) { return `rgb(${rgb.map((c) => Math.round(cl(c * k, 0, 255))).join(',')})`; }
+
+function objects(t, cam, mirror) {
+  const m = mirror ? -1 : 1;
+  const leave = eio(p(t, 5.75, 6.2));
+  const items = [];
+  const faces = [
+    ...cubeFaces(lerp(0, -1300, leave), 150, 0, 150, .5 + t * .7).map((f) => ({ f, rgb: RGB.cream })),
+    ...prismFaces(lerp(460, 1500, leave), 0, 40, 270, -.4 - t * .5).map((f) => ({ f, rgb: RGB.gold })),
+  ];
+  for (const { f, rgb } of faces) {
+    const wv = f.map(([x, y, z]) => [x, y * m, z]);
+    let n = cross(sub(wv[1], wv[0]), sub(wv[2], wv[0]));
+    if (mirror) n = n.map((a) => -a);
+    const nl = Math.hypot(...n); n = n.map((a) => a / nl);
+    const vv = wv.map((P) => view(P, cam));
+    const ctr = vv.reduce((a, b) => [a[0] + b[0] / vv.length, a[1] + b[1] / vv.length, a[2] + b[2] / vv.length], [0, 0, 0]);
+    const cn = view([n[0], n[1], n[2]], { yaw: cam.yaw, h: 0, dist: 0 });
+    if (dot(cn, ctr) >= 0) continue;
+    const lam = Math.max(0, dot(n, [LIGHT[0], LIGHT[1] * m, LIGHT[2]]));
+    items.push({ z: ctr[2], draw() {
+      const pts = vv.map(proj);
+      X.fillStyle = shade(rgb, .28 + .9 * lam);
+      X.beginPath(); pts.forEach(([x, y], i) => (i ? X.lineTo(x, y) : X.moveTo(x, y))); X.closePath(); X.fill();
+    } });
+  }
+  // 구: 가장 나중에 가운데로 오며 카메라 앞까지 다가와 다음 장면(유체)으로 넘긴다
+  const sx = lerp(-440, 0, leave), sz = lerp(60, -1240, ei(p(t, 5.85, 6.3)));
+  const sc = view([sx, 125 * m, sz], cam);
+  if (sc[2] > 30) items.push({ z: sc[2], draw() {
+    const [x, y] = proj(sc), r = F * 125 / sc[2];
+    const g = X.createRadialGradient(x - r * .38, y - r * .42 * m, r * .05, x, y, r);
+    g.addColorStop(0, '#dfe6ff'); g.addColorStop(.25, '#6f8ff0'); g.addColorStop(.7, ROYAL); g.addColorStop(1, '#14286b');
+    X.fillStyle = g; X.beginPath(); X.arc(x, y, r, 0, Math.PI * 2); X.fill();
+  } });
+  items.sort((a, b) => b.z - a.z).forEach((i) => i.draw());
+}
+function sceneDepth(t) {
+  const k = p(t, 4.6, 6.3);
+  const cam = { yaw: lerp(-.45, .3, eio(k)), h: 330, dist: lerp(1350, 1080, eio(k)) };
+  // 하늘과 바닥
+  let g = X.createLinearGradient(0, 0, 0, HORIZON);
+  g.addColorStop(0, INK); g.addColorStop(1, '#0d1a3c');
+  X.fillStyle = g; X.fillRect(0, 0, W, HORIZON);
+  g = X.createLinearGradient(0, HORIZON, 0, H);
+  g.addColorStop(0, '#0d1a3c'); g.addColorStop(1, '#050a17');
+  X.fillStyle = g; X.fillRect(0, HORIZON, W, H - HORIZON);
+  // 비친 모습
+  X.save(); X.beginPath(); X.rect(0, HORIZON, W, H); X.clip();
+  X.globalAlpha = .22; objects(t, cam, true); X.globalAlpha = 1;
+  g = X.createLinearGradient(0, HORIZON, 0, H);
+  g.addColorStop(0, 'rgba(13,26,60,.2)'); g.addColorStop(1, 'rgba(5,10,23,.85)');
+  X.fillStyle = g; X.fillRect(0, HORIZON, W, H);
+  X.restore();
+  // 바닥 조명
+  X.save(); X.translate(W / 2, 700); X.scale(2.6, .55);
+  g = X.createRadialGradient(0, 0, 0, 0, 0, 420);
+  g.addColorStop(0, 'rgba(232,181,71,.16)'); g.addColorStop(1, 'rgba(232,181,71,0)');
+  X.fillStyle = g; X.fillRect(-420, -420, 840, 840); X.restore();
+  objects(t, cam, false);
+  const fadeIn = 1 - p(t, 4.6, 4.85);
+  if (fadeIn > 0) fill(`rgba(6,12,28,${fadeIn})`);
+}
+
+// ───────── 5) 유체: 남색·금색·크림색이 대리석처럼 휘감긴다 ─────────
+const FW = 240, FH = 135;
+const fc = document.createElement('canvas'); fc.width = FW; fc.height = FH;
+const fx = fc.getContext('2d'), fimg = fx.createImageData(FW, FH);
+function hash(x, y) {
+  let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+function vnoise(x, y) {
+  const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  const a = hash(xi, yi), b = hash(xi + 1, yi), c = hash(xi, yi + 1), d = hash(xi + 1, yi + 1);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+function fbm(x, y) {
+  let s = 0, a = .5;
+  for (let i = 0; i < 3; i++) { s += a * vnoise(x, y); x = x * 2.03 + 1.7; y = y * 2.03 + 9.2; a *= .5; }
+  return s / .875;
+}
+function sceneFluid(t) {
+  const T = t - 6.2;
+  const swirl = 1.2 + T * .9 + ei(p(t, 7.4, 8.2)) * 6;
+  const d = fimg.data;
+  const A = RGB.royal, B = RGB.gold, Cc = RGB.cream, N = RGB.ink;
+  for (let j = 0; j < FH; j++) for (let i = 0; i < FW; i++) {
+    let x = (i - FW / 2) / FH * 3, y = (j - FH / 2) / FH * 3;
+    const r0 = Math.hypot(x, y), ang = swirl * Math.exp(-r0 * 1.1);
+    const c = Math.cos(ang), s = Math.sin(ang);
+    [x, y] = [x * c - y * s, x * s + y * c];
+    const qx = fbm(x + T * .12, y), qy = fbm(x + 5.2, y + 1.3 - T * .1);
+    const rx = fbm(x + 4 * qx + 1.7 + T * .2, y + 4 * qy + 9.2);
+    const ry = fbm(x + 4 * qx + 8.3, y + 4 * qy + 2.8 + T * .16);
+    const f = fbm(x + 4 * rx, y + 4 * ry);
+    let k1 = cl((f - .42) * 3.2), k2 = cl(Math.hypot(qx, qy) * .9 - .35), k3 = cl(Math.abs(rx - .5) * 3.4 - .55);
+    let R = lerp(A[0], B[0], k1), G = lerp(A[1], B[1], k1), Bl = lerp(A[2], B[2], k1);
+    R = lerp(R, N[0], k2); G = lerp(G, N[1], k2); Bl = lerp(Bl, N[2], k2);
+    R = lerp(R, Cc[0], k3); G = lerp(G, Cc[1], k3); Bl = lerp(Bl, Cc[2], k3);
+    const lum = .55 + f * .9;
+    const o = (j * FW + i) * 4;
+    d[o] = R * lum; d[o + 1] = G * lum; d[o + 2] = Bl * lum; d[o + 3] = 255;
+  }
+  fx.putImageData(fimg, 0, 0);
+  X.imageSmoothingEnabled = true; X.imageSmoothingQuality = 'high';
+  X.drawImage(fc, 0, 0, W, H);
+  // 가장자리 어둡게
+  const g = X.createRadialGradient(W / 2, H / 2, 300, W / 2, H / 2, 1150);
+  g.addColorStop(0, 'rgba(6,12,28,0)'); g.addColorStop(1, 'rgba(6,12,28,.75)');
+  X.fillStyle = g; X.fillRect(0, 0, W, H);
+  // 윤곽선 글자 FLOW
+  const k = p(t, 6.7, 7.9);
+  if (k > 0 && k < 1) {
+    X.save();
+    X.globalAlpha = Math.min(1, k * 5) * (1 - p(t, 7.65, 7.9));
+    X.translate(W / 2, H / 2 + 20); X.scale(1 + k * .12, 1 + k * .12);
+    X.font = `900 400px ${FONT}`; X.textAlign = 'center'; X.textBaseline = 'middle';
+    X.lineWidth = 5; X.strokeStyle = CREAM; X.strokeText('FLOW', 0, 0);
+    X.fillStyle = 'rgba(244,239,227,.08)'; X.fillText('FLOW', 0, 0);
+    X.restore();
+  }
+}
+
+// ───────── 6) 파티클 소용돌이: 금색과 파란 줄기가 터널처럼 빨려 든다 ─────────
+const parts = (() => { const r = rng(23); return Array.from({ length: 1300 }, () => ({ a: r() * Math.PI * 2, z: r(), c: r() })); })();
+function sceneVortex(t) {
+  const T = t - 7.9;
+  fill(INK);
+  X.lineCap = 'round';
+  const pos = (q, z) => {
+    const ang = q.a + 2.4 * z + T * 1.8;
+    const r = 70 / z;
+    return [W / 2 + Math.cos(ang) * r * 1.25, H / 2 + Math.sin(ang) * r * .82];
+  };
+  for (const q of parts) {
+    const z = (((q.z - T * .75) % 1) + 1) % 1;
+    if (z < .045) continue;
+    const [x1, y1] = pos(q, z), [x0, y0] = pos(q, z + .05);
+    const side = Math.cos(q.a);
+    X.strokeStyle = q.c < .15 ? rgba(RGB.cream, .9) : side > 0 ? rgba(RGB.gold, .85) : rgba([90, 125, 235], .85);
+    X.globalAlpha = cl((1 - z) * 1.6);
+    X.lineWidth = .8 + (1 - z) * 4.5;
+    X.beginPath(); X.moveTo(x0, y0); X.lineTo(x1, y1); X.stroke();
+  }
+  X.globalAlpha = 1;
+  const g = X.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, 260);
+  g.addColorStop(0, 'rgba(255,240,205,.55)'); g.addColorStop(1, 'rgba(255,240,205,0)');
+  X.fillStyle = g; X.fillRect(0, 0, W, H);
+}
+
+// ───────── 7) MOTION: 굵은 글자가 아래에서 한 글자씩 올라온다 ─────────
+function sceneMotion(t) {
+  fill(INK);
+  X.save();
+  const sc = 1 + eio(p(t, 9.4, 9.95)) * .06;
+  X.translate(W / 2, H / 2); X.scale(sc, sc); X.translate(-W / 2, -H / 2);
+  X.font = `900 300px ${FONT}`; X.textBaseline = 'alphabetic'; X.textAlign = 'left';
+  const word = 'MOTION';
+  const ws = [...word].map((ch) => X.measureText(ch).width);
+  let x = W / 2 - ws.reduce((a, b) => a + b, 0) / 2;
+  const base = 600;
+  X.save(); X.beginPath(); X.rect(0, base - 260, W, 300); X.clip();
+  [...word].forEach((ch, i) => {
+    const k = eo(p(t, 8.98 + i * .05, 9.38 + i * .05));
+    X.fillStyle = CREAM;
+    X.fillText(ch, x, base + (1 - k) * 300);
+    x += ws[i];
+  });
+  X.restore();
+  const k2 = eo(p(t, 9.35, 9.7));
+  X.fillStyle = GOLD;
+  X.fillRect(W / 2 - 360 * k2, base + 46, 720 * k2, 6);
+  X.font = `700 40px ${FONT}`; X.textAlign = 'center';
+  X.globalAlpha = k2;
+  X.fillText('L A B', W / 2, base + 120);
+  X.restore();
+  X.globalAlpha = 1;
+}
+
+// ───────── 8) 마지막 카드 ─────────
+function sceneEnd(t) {
+  fill(CREAM);
+  [['c', 880, ROYAL], ['s', 960, GOLD], ['t', 1040, NAVY]].forEach(([kind, x, col], i) => {
+    const k = spring(t - 10.15 - i * .08);
+    if (k > 0) shape(kind, x, 380, 52 * k, col);
+  });
+  const title = 'HUFS MOTION LAB';
+  X.font = `900 150px ${FONT}`; X.textBaseline = 'alphabetic'; X.textAlign = 'left';
+  const full = X.measureText(title).width;
+  const n = Math.max(0, Math.min(title.length, Math.floor((t - 10.3) / .055)));
+  const x0 = W / 2 - full / 2 - 40;
+  X.fillStyle = NAVY;
+  const shown = title.slice(0, n);
+  X.fillText(shown, x0, 600);
+  const cx = x0 + X.measureText(shown).width + 8;
+  if (t < 11.3 && Math.floor(t * 4) % 2 === 0 && t > 10.2) { X.fillStyle = GOLD; X.fillRect(cx, 480, 14, 130); }
+  const k = eo(p(t, 11.15, 11.45));
+  if (k > 0) {
+    X.globalAlpha = k; X.fillStyle = GOLD; X.font = `800 64px ${FONT}`;
+    X.fillText("'26", x0 + full + 14, 530 - (1 - k) * 20);
+    X.globalAlpha = 1;
+  }
+  const k3 = eo(p(t, 11.35, 11.8));
+  X.globalAlpha = k3 * .72; X.fillStyle = NAVY; X.font = `600 36px ${FONT}`; X.textAlign = 'center';
+  X.fillText('한국외대 모션 실험실 · 2026', W / 2, 700 + (1 - k3) * 18);
+  X.globalAlpha = 1;
+}
+
+function seek(t) {
+  X.setTransform(1, 0, 0, 1, 0, 0);
+  X.globalAlpha = 1;
+  let dark = true;
+  if (t < 1.45) sceneLight(t);
+  else if (t < 3.05) { sceneStripes(t); dark = t >= 2.25; }
+  else if (t < 4.6) { sceneShapes(t); dark = t > 4.45; }
+  else if (t < 6.2) sceneDepth(t);
+  else if (t < 8.2) {
+    sceneFluid(t);
+    const k = p(t, 7.9, 8.2);
+    if (k > 0) { X.globalAlpha = k; sceneVortex(t); X.globalAlpha = 1; }
+  } else if (t < 8.95) sceneVortex(t);
+  else if (t < 10.1) {
+    sceneMotion(t);
+    const k = eio(p(t, 9.8, 10.1));
+    if (k > 0) { X.save(); X.beginPath(); X.rect(0, H * (1 - k), W, H * k); X.clip(); sceneEnd(t); X.restore(); }
+    dark = k < .5;
+  } else { sceneEnd(t); dark = false; }
+  // 장면 이음새
+  if (t >= 3.05 && t < 3.3) { // 크림색 원이 퍼지며 도형 장면으로
+    const k = eio(p(t, 3.05, 3.3));
+    X.fillStyle = INK; X.beginPath(); X.rect(0, 0, W, H); X.arc(W / 2, H / 2, k * 1200, 0, Math.PI * 2, true); X.fill('evenodd');
+  }
+  if (t >= 6.2 && t < 6.5) fill(`rgba(49,87,208,${1 - p(t, 6.2, 6.5)})`);
+  if (t >= 8.95 && t < 9.05) fill(`rgba(244,239,227,${1 - p(t, 8.95, 9.05)})`);
+  hud(t, dark);
+  const out = p(t, 12.4, 13);
+  if (out > 0) fill(`rgba(6,12,28,${out})`);
+}
+
+window.seek = seek;
+// 재생 조절: Keyframe 비교 화면이 player.play()로 처음부터 틀고 player.stop()으로 대표 장면에 멈춘다.
+// 주소에 ?still 이 붙으면 처음엔 대표 장면(11.9초)만 보여 주고 기다린다.
+const STILL = 11.9;
+let t0 = null, raf = 0;
+function loop(now) {
+  if (t0 === null) t0 = now;
+  seek(((now - t0) / 1000) % D);
+  raf = requestAnimationFrame(loop);
+}
+window.player = {
+  play() { cancelAnimationFrame(raf); t0 = null; raf = requestAnimationFrame(loop); },
+  stop() { cancelAnimationFrame(raf); seek(STILL); },
+};
+if (new URLSearchParams(location.search).has('still')) {
+  seek(STILL);
+  document.fonts?.ready.then(() => { textCache.clear(); if (!raf) seek(STILL); });
+} else {
+  document.fonts?.ready.then(() => textCache.clear());
+  player.play();
+}
+</script>
+</body>
+</html>
