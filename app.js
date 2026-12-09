@@ -6,8 +6,11 @@
 import { setupTools } from './shared.js';
 
 // 웹 주소판(GitHub Pages처럼 서버 없는 곳): 로그인·AI 기능 없이 둘러보기·보관함만 쓴다
-const STATIC = /\.github\.io$/.test(location.hostname) || new URLSearchParams(location.search).has('static');
+const FILE = location.protocol === 'file:'; // 제출용 한 파일(HTML)로 열었을 때
+const STATIC = FILE || /\.github\.io$/.test(location.hostname) || new URLSearchParams(location.search).has('static');
 const REPO = 'https://github.com/Woobin-1018/keyframe';
+const WEB = 'https://woobin-1018.github.io/keyframe/';
+const ASSET = FILE ? WEB : ''; // 한 파일판은 예시 파일을 웹 주소에서 받는다
 // X 영상 서버는 다른 사이트 주소(리퍼러)가 붙은 요청을 막으므로, 서버 없이 틀 때는 리퍼러를 보내지 않는다
 if (STATIC) document.head.append(Object.assign(document.createElement('meta'), { name: 'referrer', content: 'no-referrer' }));
 const PAGE = 24;
@@ -485,7 +488,7 @@ async function loadAuth() {
 // 원작자 삭제 요청: 서버의 CONTACT_EMAIL, 없으면 개발자 주소로 메일을 쓴다
 function takedownHref(m) {
   const subject = `[Keyframe] 삭제 요청${m ? ` · ${m.id}` : ''}`;
-  const body = `${m ? `항목: ${m.origTitle}\n주소: ${location.href.split('#')[0]}#/m/${m.id}\n\n` : ''}원작자임을 확인할 수 있는 링크(본인 X 계정 등)를 함께 적어 주세요.`;
+  const body = `${m ? `항목: ${m.origTitle}\n주소: ${FILE ? WEB : location.href.split('#')[0]}#/m/${m.id}\n\n` : ''}원작자임을 확인할 수 있는 링크(본인 X 계정 등)를 함께 적어 주세요.`;
   return `mailto:${state.auth.contact}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 function paintContact() {
@@ -1761,7 +1764,7 @@ dialog.addEventListener('click', (e) => {
     return showKo(m) ? copy(m.ko.translation, '번역을 복사했어요') : copy(m.prompt, '프롬프트를 복사했어요');
   }
   if (e.target.closest('[data-fav]')) return toggleFav(m.id);
-  if (e.target.closest('[data-link]')) return copy(location.href, '링크를 복사했어요');
+  if (e.target.closest('[data-link]')) return copy(FILE ? WEB + location.hash : location.href, '링크를 복사했어요');
   const open = e.target.closest('[data-open]');
   if (open) return openDetail(open.dataset.open, { push: false });
   const tab = e.target.closest('[data-ptab]');
@@ -1821,7 +1824,7 @@ function playPair(pair) {
   const r = $('video.res', pair); // 결과가 녹화 영상인 예시
   const startAfter = () => {
     if (r) { r.currentTime = 0; r.play().catch(() => {}); return; }
-    try { f.contentWindow.player?.play(); } catch {}
+    try { f.contentWindow.player?.play(); } catch { f.src = f.src.replace('?still', ''); } // 다른 주소의 예시는 다시 불러 처음부터
   };
   // 원본 영상이 실제로 움직이기 시작할 때 수정본도 같이 시작 (못 불러오면 1.5초 뒤 시작)
   clearTimeout(pair._t);
@@ -1839,7 +1842,8 @@ function stopPair(pair) {
   v.pause();
   v.classList.remove('playing');
   $('video.res', pair)?.pause();
-  try { $('iframe', pair)?.contentWindow.player?.stop(); } catch {}
+  const f = $('iframe', pair);
+  try { f?.contentWindow.player?.stop(); } catch { if (!f.src.includes('?still')) f.src += '?still'; }
 }
 
 async function loadComparisons() {
@@ -1872,8 +1876,8 @@ async function loadComparisons() {
           </figure>
           <figure class="cmp-side">
             <div class="cmp-media">${/\.mp4$/.test(c.result)
-              ? `<video class="res" src="${esc(c.result)}#t=3" muted loop playsinline preload="metadata"></video>`
-              : `<iframe src="${esc(c.result)}?still" title="${esc(c.title)} 수정본" loading="lazy" tabindex="-1"></iframe>`}</div>
+              ? `<video class="res" src="${esc(ASSET + c.result)}#t=3" muted loop playsinline preload="metadata"></video>`
+              : `<iframe src="${esc(ASSET + c.result)}?still" title="${esc(c.title)} 수정본" loading="lazy" tabindex="-1"></iframe>`}</div>
             <figcaption><span class="tag ac">${c.same ? '다시 만든 것' : '수정본'}</span>${esc(c.title)}</figcaption>
           </figure>
           <button class="cmp-play" type="button">${icon('play', 14)}나란히 재생</button>
