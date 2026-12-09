@@ -1282,3 +1282,62 @@ ol, ul { list-style: none; }
   .cmeter small { display: none; }
 }
 @media (max-width: 360px) { .stepper li + li::before { width: 6px; } .stepper a { padding-right: 8px; } }
+
+/* ── 내 프롬프트: 넓은 화면에서는 한 화면 안에 (긴 프롬프트는 칸 안에서만 스크롤) ── */
+[data-views="result"] .vbody { padding-top: 16px; padding-bottom: 16px; }
+.rhead { align-items: center; margin-bottom: 12px; }
+.rhead .kicker { display: none; }
+.rhead h2 { margin-top: 0; font-size: 20px; }
+.rq { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.steps { margin-top: 8px; }
+.steps span { height: 24px; font-size: 11.5px; }
+.rhead > div:first-child { min-width: 0; }
+.rnext .sgo { height: 42px; }
+.rgrid .panel { padding: 14px 16px; }
+.rgrid .plabel { margin-bottom: 10px; }
+.rgrid .rmeta { margin-top: 10px; }
+.rgrid .rmeta b { font-size: 15px; }
+.rgrid .why { font-size: 13px; padding: 8px 11px; }
+.rgrid .plabel.sm { margin: 12px 0 8px; }
+.altrow { gap: 6px; }
+.alt { display: flex; align-items: center; gap: 8px; padding: 5px; border-radius: 10px; }
+.alt .ph { width: 76px; flex: none; border-radius: 6px; }
+.alt .ph[data-v]::before { display: none; }
+.alt b { margin: 0; font-size: 12px; }
+.alt small { margin: 1px 0 0; font-size: 11px; }
+.alt > span { min-width: 0; }
+.rout .chg { gap: 3px; margin-bottom: 10px; }
+.rout .chg li { font-size: 13px; line-height: 1.5; }
+.rout .refine { margin-top: 10px; }
+.rout .refine input, .rout .refine .btn { height: 36px; }
+.rout .needline { margin-top: 8px; font-size: 12.5px; }
+.rout .prow { margin-top: 10px; }
+.rout .prow .btn { height: 38px; }
+.rout .pnote { margin-top: 6px; font-size: 11.5px; }
+@media (min-width: 1001px) {
+  .result:has(> .rgrid) { display: flex; flex-direction: column; height: calc(100dvh - var(--topH) - var(--vbarH) - 33px); min-height: 520px; }
+  .result > .rhead { flex: none; }
+  .result > .rgrid { flex: 1; min-height: 0; grid-template-columns: minmax(0, .8fr) minmax(0, 1.35fr); align-items: stretch; }
+  .rgrid > .panel { min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+  .rgrid > .rout { display: flex; flex-direction: column; overflow: hidden; }
+  .rout > * { flex: none; }
+  .rout > .ptext { flex: 1 1 auto; min-height: 90px; max-height: none; }
+}
+
+/* 가져오기 칩: 누르면 불러오고, ×로 목록에서 지운다 */
+.schip { gap: 2px; padding: 0 4px 0 10px; }
+.schip > button[data-sfrom] { display: inline-flex; align-items: center; gap: 5px; min-width: 0; height: 100%; color: inherit; font: inherit; }
+.schip-x { width: 20px; height: 20px; flex: none; display: grid; place-items: center; border-radius: 50%; color: var(--t3); transition: background .15s, color .15s; }
+.schip-x:hover { background: color-mix(in srgb, #ff6b72 18%, transparent); color: #ff6b72; }
+.schip:hover .schip-x { color: var(--t2); }
+.schip:hover .schip-x:hover { color: #ff6b72; }
+@media (max-width: 760px) {
+  [data-views="result"] .vbar { flex-wrap: wrap; }
+  [data-views="result"] .vact { margin-left: 0; width: 100%; justify-content: space-between; }
+  .rout .ptext { max-height: 300px; }
+}
+@media (max-width: 640px) {
+  .rout .prow { flex-wrap: wrap; }
+  .rout .prow .btn { flex: 1 1 40%; }
+  .rout .prow .btn.grow { flex: 1 1 100%; }
+}

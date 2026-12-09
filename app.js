@@ -1051,7 +1051,7 @@ function renderResult() {
       <div class="rmeta"><b>${esc(base.title)}</b><span>@${esc(base.creator.handle)} · ${esc(base._cat || '기타')}</span></div>
       ${pick?.reason ? `<p class="why">${esc(pick.reason)}</p>` : ''}
       ${alts.length ? `<div class="plabel sm">다른 출발점으로 다시 만들기<small>${state.auth.cost.generate} 크레딧</small></div>
-        <div class="altrow">${alts.map((a) => `<button class="alt" data-hp data-base="${esc(a.id)}" title="${esc(a.reason)}"${mk.busy ? ' disabled' : ''}>${phHTML(a.m)}</div><b>${esc(a.m.title)}</b><small>${esc(a.reason)}</small></button>`).join('')}</div>` : ''}`
+        <div class="altrow">${alts.map((a) => `<button class="alt" data-hp data-base="${esc(a.id)}" title="${esc(a.reason)}"${mk.busy ? ' disabled' : ''}>${phHTML(a.m)}</div><span><b>${esc(a.m.title)}</b><small>${esc(a.reason)}</small></span></button>`).join('')}</div>` : ''}`
     : `<div class="skl"><i style="height:auto;aspect-ratio:16/9;width:100%"></i><i></i><i></i><p>${nAll()}개 중에서 가장 비슷한 실제 모션을 찾는 중이에요…</p></div>`;
 
   let right;
@@ -1351,9 +1351,11 @@ function paintStudioRight() {
 }
 function renderStudio() {
   const mk = state.make;
+  // 가져오기 목록에서 지운 것은 계정별로 기억해 다시 보이지 않게 한다 (내 기록에서는 지우지 않음)
+  const hidden = new Set(state.auth.user ? store.get(mine('spickhide'), []) : []);
   const picks = [
-    ...(mk.out ? [{ k: 'current', label: `방금 만든 프롬프트 · ${mk.out.title}`, ic: 'wand' }] : []),
-    ...state.history.filter((h) => h.prompt !== mk.out?.prompt).slice(0, 3).map((h) => ({ k: `h:${h.key}`, label: h.title, ic: 'history' })),
+    ...(mk.out && !hidden.has(`p:${hashOf(mk.out.prompt)}`) ? [{ k: 'current', hide: `p:${hashOf(mk.out.prompt)}`, label: `방금 만든 프롬프트 · ${mk.out.title}`, ic: 'wand' }] : []),
+    ...state.history.filter((h) => h.prompt !== mk.out?.prompt && !hidden.has(`p:${hashOf(h.prompt)}`)).slice(0, 3).map((h) => ({ k: `h:${h.key}`, hide: `p:${hashOf(h.prompt)}`, label: h.title, ic: 'history' })),
   ];
   const keys = state.auth.user ? store.get(mine('renders'), []) : [];
   // 예전에 만든 영상은 제목·프롬프트를 따로 안 남겼으니, 내 기록에서 같은 프롬프트를 찾아 채운다
@@ -1367,7 +1369,7 @@ function renderStudio() {
           <small class="scount" data-scount>${fmt(studio.text.length)} / ${fmt(STUDIO_MAX)}자</small>
           <button class="ib sclr" type="button" data-sclear aria-label="프롬프트 비우기" title="비우기">${icon('trash', 15)}</button>
         </header>
-        ${picks.length ? `<div class="spicks"><span>가져오기</span>${picks.map((p) => `<button class="schip" type="button" data-sfrom="${esc(p.k)}">${icon(p.ic, 13)}<b>${esc(p.label)}</b></button>`).join('')}</div>` : ''}
+        ${picks.length ? `<div class="spicks"><span>가져오기</span>${picks.map((p) => `<span class="schip"><button type="button" data-sfrom="${esc(p.k)}">${icon(p.ic, 13)}<b>${esc(p.label)}</b></button><button class="schip-x" type="button" data-shide="${esc(p.hide)}" aria-label="가져오기에서 지우기" title="가져오기에서 지우기">${icon('close', 12)}</button></span>`).join('')}</div>` : ''}
         <label class="sr-only" for="stext">영상으로 만들 프롬프트</label>
         <textarea id="stext" maxlength="${STUDIO_MAX}" spellcheck="false" placeholder="Claude에 넣을 모션그래픽 프롬프트를 붙여 넣으세요.&#10;&#10;예: Create a 10-second motion graphic of a bar chart where each bar grows upward one after another…"${run ? ' readonly' : ''}>${esc(studio.text)}</textarea>
         <p class="snote" data-snote${run ? '' : ' hidden'}>영상을 만드는 동안에는 프롬프트를 고칠 수 없어요.</p>
@@ -1417,6 +1419,12 @@ studioEl.addEventListener('click', (e) => {
     if (k === 'current' && state.make.out) return setStudioText(state.make.out.prompt, state.make.out.title);
     const h = state.history.find((x) => `h:${x.key}` === k);
     if (h) return setStudioText(h.prompt, h.title);
+  }
+  const hide = e.target.closest('[data-shide]');
+  if (hide) {
+    if (!state.auth.user) return;
+    store.set(mine('spickhide'), [...new Set([hide.dataset.shide, ...store.get(mine('spickhide'), [])])].slice(0, 200));
+    return renderStudio();
   }
   if (e.target.closest('[data-sclear]')) { setStudioText(''); $('#stext')?.focus(); return; }
   const open = e.target.closest('[data-sopen]');
