@@ -732,6 +732,17 @@ function loadGIS() {
 }
 async function openLogin() {
   if (state.auth.user) return;
+  // 파일로 연 화면: Google 로그인 창이 열리지 않으니 웹 주소로 보낸다
+  if (FILE) {
+    $('#login-t').lastChild.textContent = '파일에서는 로그인할 수 없어요';
+    $('#login-t').nextElementSibling.textContent = '내 컴퓨터에서 파일로 연 화면에서는 Google 보안 규칙 때문에 로그인 창이 열리지 않아요. 웹 주소로 열면 같은 화면을 인터넷에서 이어서 볼 수 있어요.';
+    loginDlg.querySelector('.gwrap').hidden = true;
+    loginDlg.querySelector('.fine').hidden = true;
+    if (!loginDlg.querySelector('.dacts')) loginDlg.querySelector('.gwrap').insertAdjacentHTML('afterend', '<div class="dacts"><button class="btn line" type="button" data-dclose>닫기</button><a class="btn pri" data-toweb>웹 주소로 열기</a></div>');
+    loginDlg.querySelector('[data-toweb]').href = WEB + location.hash;
+    if (!loginDlg.open) loginDlg.showModal();
+    return;
+  }
   if (STATIC) {
     $('#login-t').lastChild.textContent = '웹 주소판 안내';
     $('#login-t').nextElementSibling.textContent = '웹 주소판에서는 모션 둘러보기·자세히 보기·보관함을 쓸 수 있어요. 프롬프트 만들기와 영상 만들기는 Claude API 키가 필요한 서버 기능이라, 내 컴퓨터에서 실행하면 쓸 수 있어요.';
