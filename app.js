@@ -7,12 +7,28 @@ import { setupTools } from './shared.js';
 
 // 웹 주소판(GitHub Pages처럼 서버 없는 곳): 로그인·AI 기능 없이 둘러보기·보관함만 쓴다
 const FILE = location.protocol === 'file:'; // 제출용 한 파일(HTML)로 열었을 때
-const STATIC = FILE || /\.github\.io$/.test(location.hostname) || new URLSearchParams(location.search).has('static');
+// 웹 주소판(github.io): 내 컴퓨터 서버 대신 Supabase(로그인 + 서버 함수 keyframe)를 쓴다. 시험: 주소에 ?cloud
+const CLOUD = !FILE && (/\.github\.io$/.test(location.hostname) || new URLSearchParams(location.search).has('cloud'));
+// 서버 없이 둘러보기만: 제출용 한 파일, 또는 시험용 ?static
+const STATIC = FILE || (!CLOUD && new URLSearchParams(location.search).has('static'));
+const SB = { url: 'https://xcixnpvpbavvldklqynf.supabase.co', key: 'sb_publishable_fIyGL4O7ABjGQJaFPaolAA_WJ0VPtCo' };
+const FN = `${SB.url}/functions/v1/keyframe`;
+let sbP = null;
+const sb = () => (sbP ||= import('https://esm.sh/@supabase/supabase-js@2').then(({ createClient }) => createClient(SB.url, SB.key, { auth: { flowType: 'pkce', detectSessionInUrl: true, persistSession: true } })));
+const sbToken = async () => (await (await sb()).auth.getSession()).data.session?.access_token || '';
+// 서버 함수 부르기: /api/search → { action: 'search', ... }
+async function cloudFetch(action, body = {}, signal) {
+  const token = await sbToken();
+  return fetch(FN, { method: 'POST', signal, headers: { 'Content-Type': 'application/json', apikey: SB.key, ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ action, ...body }) });
+}
+const apiFetch = (url, body, signal) => (CLOUD
+  ? cloudFetch(url.replace(/^\/api\//, ''), body, signal)
+  : fetch(url, { method: 'POST', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }));
 const REPO = 'https://github.com/Woobin-1018/keyframe';
 const WEB = 'https://woobin-1018.github.io/keyframe/';
 const ASSET = FILE ? WEB : ''; // 한 파일판은 예시 파일을 웹 주소에서 받는다
 // X 영상 서버는 다른 사이트 주소(리퍼러)가 붙은 요청을 막으므로, 서버 없이 틀 때는 리퍼러를 보내지 않는다
-if (STATIC) document.head.append(Object.assign(document.createElement('meta'), { name: 'referrer', content: 'no-referrer' }));
+if (STATIC || CLOUD) document.head.append(Object.assign(document.createElement('meta'), { name: 'referrer', content: 'no-referrer' }));
 const PAGE = 24;
 const TAG_KO = {
   'product-ui': '제품 UI', phone: '휴대폰', charts: '차트', diagrams: '도표', 'kinetic-type': '키네틱 타이포',
@@ -156,7 +172,7 @@ function setupOf(m) {
 const hayOf = (m) => [m.origTitle || m.title, m.title, m.creator.name, m.creator.handle, m.stack, ...m.tags.flatMap((t) => [t.name, tagName(t)]),
   m.prompt || '', m.skill?.description || '', m.ko?.summary || '', m.ko?.translation || ''].join(' ').toLowerCase();
 // X 영상은 다른 사이트에서 바로 틀 수 없어서 우리 서버(api/video.js)를 거쳐 받는다 (웹 주소판은 리퍼러 없이 바로)
-const playable = (url) => (!STATIC && /^https:\/\/video\.twimg\.com\//.test(url || '') ? `/api/video?u=${encodeURIComponent(url)}` : url);
+const playable = (url) => (!STATIC && !CLOUD && /^https:\/\/video\.twimg\.com\//.test(url || '') ? `/api/video?u=${encodeURIComponent(url)}` : url);
 function prepare(m, ko) {
   const k = ko[m.id] || null;
   const p = {
@@ -454,7 +470,7 @@ function toggleTheme() {
 
 // ---------- 만들기 ----------
 async function postJSON(url, body) {
-  const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const res = await apiFetch(url, body);
   const data = await res.json().catch(() => ({}));
   if (data.credits) setCredits(data.credits);
   if (res.status === 401 && data.login) { signedOut(); openLogin(); }
@@ -469,6 +485,26 @@ const makeCost = () => state.auth.cost.search + state.auth.cost.generate;
 const histKey = () => `history:${state.auth.user?.sub}`;
 
 async function loadAuth() {
+  if (CLOUD) {
+    try {
+      const c = await sb();
+      // Google 로그인에서 돌아온 경우: 받은 코드로 로그인을 마치고, 주소를 원래 보던 화면으로 되돌린다
+      if (new URLSearchParams(location.search).has('code')) {
+        await c.auth.getSession();
+        let back = '';
+        try { back = sessionStorage.getItem('kf:back') || ''; sessionStorage.removeItem('kf:back'); } catch {}
+        history.replaceState(null, '', location.pathname + (back || location.hash || '#/home'));
+        route();
+      }
+      const res = await cloudFetch('me');
+      if (res.ok) Object.assign(state.auth, await res.json());
+    } catch {}
+    state.auth.ready = true;
+    paintContact();
+    loadHistory();
+    paintAuth();
+    return;
+  }
   if (STATIC) {
     state.auth.ready = true;
     paintContact();
@@ -654,7 +690,7 @@ $('#kform').addEventListener('submit', async (e) => {
   btn.disabled = true;
   paintKeyState(`${icon('spinner', 15)}Anthropic에 확인하는 중이에요…`, 'wait');
   try {
-    const res = await fetch('/api/key-check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key }) });
+    const res = await apiFetch('/api/key-check', { key });
     const data = await res.json().catch(() => ({}));
     if (res.status === 401 && data.login) { signedOut(); keyDlg.close(); return openLogin(); }
     if (!data.ok) {
@@ -743,6 +779,13 @@ async function openLogin() {
     if (!loginDlg.open) loginDlg.showModal();
     return;
   }
+  if (CLOUD) {
+    $('#login-per').textContent = fmt(state.auth.perDay);
+    $('#gwait').hidden = true;
+    $('#gbtn').innerHTML = `<button class="btn pri" type="button" data-sblogin>${icon('user', 16)}Google로 계속하기</button>`;
+    if (!loginDlg.open) loginDlg.showModal();
+    return;
+  }
   if (STATIC) {
     $('#login-t').lastChild.textContent = '웹 주소판 안내';
     $('#login-t').nextElementSibling.textContent = '웹 주소판에서는 모션 둘러보기·자세히 보기·보관함을 쓸 수 있어요. 프롬프트 만들기와 영상 만들기는 Claude API 키가 필요한 서버 기능이라, 내 컴퓨터에서 실행하면 쓸 수 있어요.';
@@ -778,6 +821,13 @@ async function openLogin() {
     wait.textContent = err.message;
   }
 }
+// 웹 주소판: Supabase로 Google 로그인 (로그인 뒤 같은 주소로 돌아온다)
+document.addEventListener('click', async (e) => {
+  if (!e.target.closest('[data-sblogin]')) return;
+  try { sessionStorage.setItem('kf:back', location.hash); } catch {}
+  const { error } = await (await sb()).auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
+  if (error) toast(error.message);
+});
 async function onGoogle(resp) {
   try {
     const data = await postJSON('/api/auth/google', { credential: resp.credential });
@@ -792,7 +842,8 @@ async function onGoogle(resp) {
   }
 }
 async function logout() {
-  try { await fetch('/api/auth/logout', { method: 'POST' }); } catch {}
+  if (CLOUD) { try { await (await sb()).auth.signOut(); } catch {} }
+  else try { await fetch('/api/auth/logout', { method: 'POST' }); } catch {}
   try { window.google?.accounts.id.disableAutoSelect(); } catch {}
   clearUkey(); // 다음 사람이 내 API 키로 만들지 않게
   // 앞 사람의 화면 상태가 하나도 남지 않게 페이지를 새로 불러온다. 안내는 새로 불러온 뒤에 띄운다.
@@ -1229,10 +1280,7 @@ async function runRender(prompt, title, from) {
   repaintRender();
   const tick = setInterval(paintRenderProgress, 1000);
   try {
-    const res = await fetch('/api/render', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(r.own ? { prompt: r.prompt, key: ukey.key, model: ukey.model, effort: ukey.effort } : { prompt: r.prompt }), signal: r.ctrl.signal,
-    });
+    const res = await apiFetch('/api/render', r.own ? { prompt: r.prompt, key: ukey.key, model: ukey.model, effort: ukey.effort } : { prompt: r.prompt }, r.ctrl.signal);
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
       if (data.credits) setCredits(data.credits);
