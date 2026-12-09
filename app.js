@@ -535,7 +535,7 @@ function paintAuth() {
   req.readOnly = !user;
   req.placeholder = user
     ? '예: 우리 동아리 로고가 조각조각 모이면서 나타나는 5초 인트로. 남색 배경에 금색 글자'
-    : 'Google 계정으로 로그인하면 만들고 싶은 모션을 적을 수 있어요';
+    : STATIC ? '프롬프트 만들기는 내 컴퓨터에서 실행하면 쓸 수 있어요 (웹 주소판은 둘러보기 전용)' : 'Google 계정으로 로그인하면 만들고 싶은 모션을 적을 수 있어요';
   makeForm.classList.toggle('locked', !user);
   if (!state.make.busy) paintGo();
   const chip = $('#credit');
@@ -564,7 +564,7 @@ function paintAuth() {
 }
 function paintGo() {
   const user = state.auth.user;
-  $('span', goBtn).textContent = user ? '프롬프트 만들기' : 'Google로 로그인';
+  $('span', goBtn).textContent = user ? '프롬프트 만들기' : STATIC ? '실행 방법 보기' : 'Google로 로그인';
   $('i', goBtn).innerHTML = icon(user ? 'arrow' : 'user', 17);
 }
 
@@ -1942,7 +1942,7 @@ function renderHistory() {
   $('#hist-count').textContent = state.history.length ? fmt(state.history.length) : '';
   $('#hist-clear').hidden = !state.history.length;
   if (!state.auth.user) {
-    list.innerHTML = `<div class="empty"><div class="ei">${icon('user', 22)}</div><b>로그인하면 내 기록을 볼 수 있어요</b><p>Google 계정으로 로그인하고 만든 프롬프트가 계정별로 여기에 남아요.</p><button class="btn pri" type="button" data-login>Google로 로그인</button></div>`;
+    list.innerHTML = `<div class="empty"><div class="ei">${icon('user', 22)}</div><b>${STATIC ? '내 기록은 내 컴퓨터에서 실행할 때 볼 수 있어요' : '로그인하면 내 기록을 볼 수 있어요'}</b><p>Google 계정으로 로그인하고 만든 프롬프트가 계정별로 여기에 남아요.</p><button class="btn pri" type="button" data-login>${STATIC ? '실행 방법 보기' : 'Google로 로그인'}</button></div>`;
     return;
   }
   if (!state.history.length) {
