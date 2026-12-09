@@ -4,6 +4,12 @@
 //   프롬프트 본문이 든 data/motions.json과 data/ko.json(한국어 요약·번역)은 뒤이어 받아 채운다(needFull).
 //   data/comparisons.json(원본 vs 수정, 없으면 숨김)
 import { setupTools } from './shared.js';
+
+// 웹 주소판(GitHub Pages처럼 서버 없는 곳): 로그인·AI 기능 없이 둘러보기·보관함만 쓴다
+const STATIC = /\.github\.io$/.test(location.hostname) || new URLSearchParams(location.search).has('static');
+const REPO = 'https://github.com/Woobin-1018/keyframe';
+// X 영상 서버는 다른 사이트 주소(리퍼러)가 붙은 요청을 막으므로, 서버 없이 틀 때는 리퍼러를 보내지 않는다
+if (STATIC) document.head.append(Object.assign(document.createElement('meta'), { name: 'referrer', content: 'no-referrer' }));
 const PAGE = 24;
 const TAG_KO = {
   'product-ui': '제품 UI', phone: '휴대폰', charts: '차트', diagrams: '도표', 'kinetic-type': '키네틱 타이포',
@@ -146,8 +152,8 @@ function setupOf(m) {
 }
 const hayOf = (m) => [m.origTitle || m.title, m.title, m.creator.name, m.creator.handle, m.stack, ...m.tags.flatMap((t) => [t.name, tagName(t)]),
   m.prompt || '', m.skill?.description || '', m.ko?.summary || '', m.ko?.translation || ''].join(' ').toLowerCase();
-// X 영상은 다른 사이트에서 바로 틀 수 없어서 우리 서버(api/video.js)를 거쳐 받는다
-const playable = (url) => (/^https:\/\/video\.twimg\.com\//.test(url || '') ? `/api/video?u=${encodeURIComponent(url)}` : url);
+// X 영상은 다른 사이트에서 바로 틀 수 없어서 우리 서버(api/video.js)를 거쳐 받는다 (웹 주소판은 리퍼러 없이 바로)
+const playable = (url) => (!STATIC && /^https:\/\/video\.twimg\.com\//.test(url || '') ? `/api/video?u=${encodeURIComponent(url)}` : url);
 function prepare(m, ko) {
   const k = ko[m.id] || null;
   const p = {
@@ -263,7 +269,7 @@ function cardHTML(m) {
           ${top ? `<span class="pill t">${top}</span>` : ''}
           ${bottom ? `<span class="pill b">${esc(bottom)}</span>` : ''}
         </div>
-        <div class="cb"><b>${esc(m.title)}</b><small>${esc(m._cat || '기타')} · @${esc(m.creator.handle)}</small></div>
+        <div class="cb" title="${esc(m.title)}"><b>${esc(m.title)}</b><small>${esc(m._cat || '기타')} · @${esc(m.creator.handle)}</small></div>
       </button>
       <button class="hv${fav ? ' on' : ''}" aria-pressed="${fav}" aria-label="${fav ? '보관함에서 빼기' : '보관함에 담기'}">${icon('heart', 18)}</button>
     </article>`;
@@ -460,6 +466,13 @@ const makeCost = () => state.auth.cost.search + state.auth.cost.generate;
 const histKey = () => `history:${state.auth.user?.sub}`;
 
 async function loadAuth() {
+  if (STATIC) {
+    state.auth.ready = true;
+    paintContact();
+    loadHistory();
+    paintAuth();
+    return;
+  }
   try {
     const res = await fetch('/api/auth/me', { cache: 'no-store' });
     if (res.ok) Object.assign(state.auth, await res.json());
@@ -472,7 +485,7 @@ async function loadAuth() {
 // 원작자 삭제 요청: 서버의 CONTACT_EMAIL, 없으면 개발자 주소로 메일을 쓴다
 function takedownHref(m) {
   const subject = `[Keyframe] 삭제 요청${m ? ` · ${m.id}` : ''}`;
-  const body = `${m ? `항목: ${m.origTitle}\n주소: ${location.origin}/#/m/${m.id}\n\n` : ''}원작자임을 확인할 수 있는 링크(본인 X 계정 등)를 함께 적어 주세요.`;
+  const body = `${m ? `항목: ${m.origTitle}\n주소: ${location.href.split('#')[0]}#/m/${m.id}\n\n` : ''}원작자임을 확인할 수 있는 링크(본인 X 계정 등)를 함께 적어 주세요.`;
   return `mailto:${state.auth.contact}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 function paintContact() {
@@ -716,6 +729,16 @@ function loadGIS() {
 }
 async function openLogin() {
   if (state.auth.user) return;
+  if (STATIC) {
+    $('#login-t').lastChild.textContent = '웹 주소판 안내';
+    $('#login-t').nextElementSibling.textContent = '웹 주소판에서는 모션 둘러보기·자세히 보기·보관함을 쓸 수 있어요. 프롬프트 만들기와 영상 만들기는 Claude API 키가 필요한 서버 기능이라, 내 컴퓨터에서 실행하면 쓸 수 있어요.';
+    $('#gbtn').innerHTML = '';
+    $('#gwait').hidden = false;
+    $('#gwait').innerHTML = `<a class="btn pri sm" href="${REPO}#내-컴퓨터에서-실행" target="_blank" rel="noopener">실행 방법 보기 (GitHub)</a>`;
+    loginDlg.querySelector('.fine').hidden = true;
+    if (!loginDlg.open) loginDlg.showModal();
+    return;
+  }
   $('#login-per').textContent = fmt(state.auth.perDay);
   const wait = $('#gwait'), gbtn = $('#gbtn');
   if (!loginDlg.open) loginDlg.showModal();
@@ -948,7 +971,7 @@ function renderHomePicks() {
   const picks = state.all.filter((m) => m.poster && s.pick(m)).slice(0, 8);
   const el = $('#home-picks');
   el.classList.toggle('tall', shelf === 'tall');
-  el.innerHTML = picks.map((m) => `<button class="rc" data-hp data-open="${esc(m.id)}">${phHTML(m)}</div><b>${esc(m.title)}</b><small>${esc(m._cat || '기타')} · @${esc(m.creator.handle)}</small></button>`).join('');
+  el.innerHTML = picks.map((m) => `<button class="rc" data-hp data-open="${esc(m.id)}" title="${esc(m.title)}">${phHTML(m)}</div><b>${esc(m.title)}</b><small>${esc(m._cat || '기타')} · @${esc(m.creator.handle)}</small></button>`).join('');
   bindImageErrors(el);
   watchTouch(el);
 }
@@ -1028,7 +1051,7 @@ function renderHomeRecent() {
   const el = $('#home-recent-list');
   el.innerHTML = items.map((h) => {
     const base = state.byId.get(h.baseId);
-    return `<button class="hrc" type="button" data-hopen="${esc(h.key)}">${base ? `${phHTML(base)}</div>` : '<div class="ph"></div>'}<span><b>${esc(h.title)}</b><small>${esc(h.query)}</small></span></button>`;
+    return `<button class="hrc" type="button" data-hopen="${esc(h.key)}" title="${esc(h.title)}">${base ? `${phHTML(base)}</div>` : '<div class="ph"></div>'}<span><b>${esc(h.title)}</b><small>${esc(h.query)}</small></span></button>`;
   }).join('');
   bindImageErrors(el);
 }
@@ -1943,7 +1966,7 @@ function renderHistory() {
         <article class="hcard" data-hp>
           <button class="hc-media" type="button" data-hopen="${esc(h.key)}" tabindex="-1" aria-hidden="true">${base ? `${phHTML(base)}</div>` : '<div class="ph"></div>'}</button>
           <div class="hc-body">
-            <button class="hc-title" type="button" data-hopen="${esc(h.key)}"><b>${esc(h.title)}</b></button>
+            <button class="hc-title" type="button" data-hopen="${esc(h.key)}" title="${esc(h.title)}"><b>${esc(h.title)}</b></button>
             <p class="hc-q">“${esc(h.query)}”</p>
             <div class="hc-tags">${base ? `<span title="${esc(base.title)}">출발점 · ${esc(base.title)}</span>` : ''}${n ? `<span>${fmt(n)}곳 바꿈</span>` : ''}${h.versions?.length > 1 ? `<span>v${h.versions.length}까지 고침</span>` : ''}${savedRender(h.prompt) ? '<span class="on">영상 있음</span>' : ''}</div>
           </div>
